@@ -11,3 +11,12 @@ google-genai
 rapidfuzz==3.*
 python-dotenv==1.*
 asyncpg==0.30.*
+pyyaml==6.*
+python-multipart==0.0.*
+pypdf==5.*
+pyjwt==2.*
+firebase-admin==6.*
+langgraph==1.*
+langgraph-checkpoint-postgres==3.*
+langchain-google-genai==4.*
+psycopg-pool==3.*

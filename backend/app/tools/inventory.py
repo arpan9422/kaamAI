@@ -1,4 +1,4 @@
-"""Read-only lookups (risk: low, no confirmation)."""
+"""Read-only lookups: stock and orders (risk: low, no confirmation)."""
 
 from pydantic import BaseModel, Field
 from sqlalchemy import select

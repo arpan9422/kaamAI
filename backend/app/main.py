@@ -1,32 +1,65 @@
 import logging
+from contextlib import asynccontextmanager
 from pathlib import Path
 
-from fastapi import FastAPI, WebSocket
+from fastapi import FastAPI, HTTPException, WebSocket
 from fastapi.middleware.cors import CORSMiddleware
+from fastapi.responses import FileResponse
 from fastapi.staticfiles import StaticFiles
 
-from app.api.routes import router
+from app.api import ui
+from app.api.routes import open_router, router
+from app.auth import websocket_user
 from app.config import get_settings
 from app.voice.live_proxy import voice_session
 
 logging.basicConfig(level=logging.INFO, format="%(levelname)s %(name)s %(message)s")
 
-app = FastAPI(title="KaamAI")
+
+
+@asynccontextmanager
+async def lifespan(_: FastAPI):
+    yield
+    from app.agent.checkpoint import close_checkpointer  # conversation memory's connection pool
+
+    await close_checkpointer()
+
+
+app = FastAPI(title="KaamAI", lifespan=lifespan)
+if get_settings().auth_mode == "simple" and get_settings().auth_secret == "dev-only-change-me":
+    logging.getLogger("kaamai").warning("AUTH_SECRET is the development placeholder: set a long random value.")
 app.add_middleware(
     CORSMiddleware,
     allow_origins=[o.strip() for o in get_settings().cors_origins.split(",") if o.strip()],
     allow_methods=["*"],
     allow_headers=["*"],
 )
+
+app.include_router(open_router)
 app.include_router(router)
+app.include_router(ui.router)
 
 
 @app.websocket("/ws/voice")
-async def ws_voice(ws: WebSocket, employee_id: int | None = None) -> None:
-    await voice_session(ws, employee_id)
+async def ws_voice(ws: WebSocket, greet: bool = True, resume: str | None = None) -> None:
+    user = await websocket_user(ws)  # from ?token=; an employee_id in the URL is ignored
+    if user is None:
+        await ws.close(code=4401, reason="Please sign in.")
+        return
+    await voice_session(ws, user.id, greet=greet, resume=resume)
 
 
-# Serve the built frontend when present (single Cloud Run service option).
+# Serve the built frontend when present (single Cloud Run service option). Any page path
+# (/login, /employee/stock, /manager/money...) returns the app, which routes itself.
 _dist = Path(__file__).resolve().parents[2] / "frontend" / "dist"
 if _dist.is_dir():
-    app.mount("/", StaticFiles(directory=_dist, html=True), name="frontend")
+    app.mount("/assets", StaticFiles(directory=_dist / "assets"), name="assets")
+
+    @app.get("/{path:path}", include_in_schema=False)
+    async def spa(path: str) -> FileResponse:
+        if path.startswith(("api/", "ws/")):
+            raise HTTPException(404)
+        file = (_dist / path).resolve()
+        if path and file.is_file() and _dist.resolve() in file.parents:
+            return FileResponse(file)  # favicon, pcm-recorder.js, ...
+        return FileResponse(_dist / "index.html")

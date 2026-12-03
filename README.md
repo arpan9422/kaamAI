@@ -20,8 +20,47 @@ uv venv --python 3.12; uv pip install -r requirements-dev.txt
 ```
 
 ```powershell
-cd frontend; npm install; npm run dev     # http://localhost:5173
+cd frontend; npm install; npm run dev     # http://localhost:5173 -> sign in
 ```
+
+## Sign-in
+
+Every page and API call needs a signed-in user; the server works out who you are from the
+token (an employee id sent by the browser is ignored). Floor staff use `/employee/talk`,
+`/employee/shipments`, `/employee/stock`; managers also get `/manager/overview`, `/money`,
+`/stock`, `/insights`, `/policies`. Employees can't open manager pages or call manager APIs.
+
+**Simple mode (default, `AUTH_MODE=simple`)**: login ID + PIN. PINs are stored hashed
+(PBKDF2); the server signs a token valid for one shift (`TOKEN_HOURS`, default 12) with
+`AUTH_SECRET`, which must be a long random value outside development.
+Demo logins are defined in `backend/seed/seed.py` (`EMPLOYEES`): two floor staff and one
+manager. Change or remove them before real use.
+
+**Firebase mode (`AUTH_MODE=firebase`)**: email/password through Firebase Auth.
+
+1. Firebase console: create (or reuse your GCP) project, then Authentication > Sign-in method >
+   enable **Email/Password**. Add a user for each employee; the email must match
+   `employees.email` (the demo seed uses `@example.com` addresses; set real ones).
+2. Project settings > Your apps > add a **Web app**; copy `frontend/.env.example` to
+   `frontend/.env.local` and fill the `VITE_FIREBASE_*` values. Rebuild the frontend.
+3. Server `.env`: `AUTH_MODE=firebase`, `FIREBASE_PROJECT_ID=<project id>`. For Google
+   credentials, locally set `GOOGLE_APPLICATION_CREDENTIALS` to a service-account JSON
+   (Project settings > Service accounts); on Cloud Run the service account is used automatically.
+4. On first sign-in the server links the Firebase user to the employee by email.
+
+## Memory and reconnects
+
+- **Voice agent:** one Gemini Live session per conversation, with function calling. Our rules engine and the draft, read-back, confirm steps decide what is saved.
+- **Conversation memory:** a LangGraph graph (`backend/app/agent/memory.py`) with one thread per worker (`employee:<id>`), checkpointed in Postgres (LangGraph's `checkpoints` tables, created on first use).
+  - Each finished turn is stored as LangChain messages: what the worker said, each tool call with its result, and the reply.
+  - When a thread grows past 30 messages, a `summarize` node condenses the older turns with Gemini, falling back to other models if one is busy.
+  - On Linux this uses `AsyncPostgresSaver`. On Windows, psycopg's async mode can't run, so the same tables are used through a thread-backed saver.
+- **Briefing at session start:** the agent gets what is true now, read from the database (approvals waiting or decided, shipments on the move, open drafts), plus the memory. The memory is labelled "not proof", so the agent never repeats an unverified number.
+- **Reconnects:** if the connection drops, the browser reconnects with `?resume=<session>` and retries for about a minute.
+  - The server keeps the same session, so drafts and "isko" still work.
+  - If the conversation is recent (`LIVE_RESUME_MINUTES`, default 30), Gemini resumes it using the stored handle.
+  - Otherwise a fresh Gemini session starts with the briefing.
+- **Turning it off:** set `MEMORY_ENABLED=false`.
 
 ## Check it
 

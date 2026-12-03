@@ -6,15 +6,16 @@ from decimal import Decimal
 from typing import Literal
 
 from pydantic import BaseModel, Field
+from app.money import inr
 from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.config import get_settings
-from app.models import Delivery, Inventory, SalesOrder, Shipment, ShipmentItem
-from app.resolve import resolve_product
+from app.models import Delivery, Inventory, LedgerEntry, Product, SalesOrder, Shipment, ShipmentItem
+from app.resolve import resolve_from, resolve_product
 from app.tools.inventory import not_found_or_ambiguous, product_brief
 from app.tools.pending import draft, executor
-from app.tools.registry import ToolContext, tool
+from app.tools.registry import ToolContext, WriteArgs, tool
 
 
 def shipment_brief(s: Shipment) -> dict:
@@ -50,12 +51,18 @@ async def get_shipment(ctx: ToolContext, db: AsyncSession, args: GetShipmentIn) 
 
 # ---------------------------------------------------------------- create shipment
 
+# Said instead of a product name ("40 cartons"): not a product.
+UNIT_WORDS = {"carton", "cartons", "bag", "bags", "tin", "tins", "box", "boxes", "peti", "bori", "bora",
+              "packet", "packets", "piece", "pieces", "maal", "item", "items", "कार्टन", "बोरी", "पेटी"}
+
+
 class ItemIn(BaseModel):
-    product: str | None = Field(None, description="Product as spoken. May be omitted when the order has a single product.")
+    product: str | None = Field(None, description="Product name as spoken (e.g. 'biscuit', 'chawal'). Omit it when the "
+                                                  "order has a single product. Never put a unit like 'cartons' here.")
     quantity: int = Field(gt=0, description="Number of units (cartons, bags, tins...).")
 
 
-class CreateShipmentIn(BaseModel):
+class CreateShipmentIn(WriteArgs):
     order_ref: str | None = Field(None, description="Customer order number, e.g. '4521'.")
     destination: str | None = Field(None, description="City or address. Defaults to the order's destination.")
     items: list[ItemIn] = Field(min_length=1)
@@ -78,14 +85,20 @@ async def create_shipment(ctx: ToolContext, db: AsyncSession, args: CreateShipme
 
     lines, value = [], Decimal(0)
     for item in args.items:
-        if item.product:
-            res = await resolve_product(db, item.product)
+        spoken = item.product if item.product and item.product.strip().lower() not in UNIT_WORDS else None
+        product = None
+        if spoken and order:
+            # Prefer what is on the order: "biscuit" for order 4521 means its biscuit line.
+            on_order = resolve_from([l.product for l in order.lines], spoken)
+            product = on_order.product
+        if spoken and not product:
+            res = await resolve_product(db, spoken)
             if not res.product:
-                return not_found_or_ambiguous(item.product, res)
+                return not_found_or_ambiguous(spoken, res)
             product = res.product
-        elif order and len(order.lines) == 1:
+        if not product and order and len(order.lines) == 1:
             product = order.lines[0].product
-        else:
+        elif not product:
             return {"ok": False, "status": "needs_clarification",
                     "question": "Ask which product this quantity is for.",
                     "order_lines": [product_brief(l.product) for l in order.lines] if order else []}
@@ -106,10 +119,12 @@ async def create_shipment(ctx: ToolContext, db: AsyncSession, args: CreateShipme
     verb = "Dispatch" if args.dispatch_now else "Pack (reserve stock for)"
     summary = (f"{verb} {what}"
                + (f" for order {order.order_ref} ({order.customer})" if order else "")
-               + f" to {destination}. Value Rs {value:,.0f}.")
-    return await draft(ctx, db, kind="create_shipment", risk="medium", summary=summary, payload={
-        "order_ref": order.order_ref if order else None, "destination": destination,
-        "dispatch_now": args.dispatch_now, "location": loc, "lines": lines, "value": str(value),
+               + f" to {destination}. Value {inr(value)}.")
+    return await draft(ctx, db, kind="create_shipment", risk="medium", summary=summary,
+                       target=f"order:{order.order_ref}" if order else f"dest:{destination}", payload={
+        "order_ref": order.order_ref if order else None, "customer": order.customer if order else None,
+        "destination": destination, "dispatch_now": args.dispatch_now, "location": loc,
+        "lines": lines, "value": str(value), "_args": args.model_dump(exclude={"uncertain_fields"}),
     })
 
 
@@ -136,14 +151,31 @@ async def commit_create_shipment(ctx: ToolContext, db: AsyncSession, p: dict) ->
             inv.on_hand -= line["quantity"]
         else:
             inv.reserved += line["quantity"]
+        product = await db.get(Product, line["product_id"])
+        # Freeze the selling price and our average cost now, for profit & loss.
         s.items.append(ShipmentItem(product_id=line["product_id"], quantity=line["quantity"],
-                                    location=p["location"]))
+                                    location=p["location"], unit_price=product.unit_price,
+                                    unit_cost=product.avg_cost))
     db.add(s)
     await db.flush()
+    if s.status == "dispatched":
+        await _charge_customer(ctx, db, s)
     await ctx.state.set(last_shipment_id=s.id)
     await _refresh_order_status(db, p["order_ref"])
     return {"ok": True, "status": "committed", "shipment_id": s.id, "shipment_status": s.status,
-            "message": f"Shipment {s.id} {s.status} to {s.destination}."}
+            "message": f"Shipment {s.id} {'dispatched to' if s.status == 'dispatched' else 'packed for'} {s.destination}."}
+
+
+async def _charge_customer(ctx: ToolContext, db: AsyncSession, s: Shipment) -> None:
+    """On dispatch the customer owes the goods' value (sale = debit on their account)."""
+    if not s.order_ref:
+        return
+    order = await db.scalar(select(SalesOrder).where(SalesOrder.order_ref == s.order_ref))
+    if not order:
+        return
+    value = sum((i.unit_price or Decimal(0)) * i.quantity for i in s.items)
+    db.add(LedgerEntry(type="sale", party=order.customer, amount=value, direction="debit",
+                       shipment_id=s.id, created_by=ctx.employee_id))
 
 
 async def _refresh_order_status(db: AsyncSession, order_ref: str | None) -> None:
@@ -164,7 +196,7 @@ async def _refresh_order_status(db: AsyncSession, order_ref: str | None) -> None
 
 # ---------------------------------------------------------------- dispatch status
 
-class UpdateDispatchIn(BaseModel):
+class UpdateDispatchIn(WriteArgs):
     shipment_id: int | None = Field(None, description="Shipment number. Omit for the latest shipment in this conversation.")
     status: Literal["dispatched", "cancelled"]
 
@@ -181,7 +213,7 @@ async def update_dispatch_status(ctx: ToolContext, db: AsyncSession, args: Updat
                 "error": f"Shipment {s.id} is already {s.status}; only packed shipments can be "
                          f"dispatched or cancelled."}
     verb = "Dispatch" if args.status == "dispatched" else "Cancel"
-    return await draft(ctx, db, kind="update_dispatch_status", risk="medium",
+    return await draft(ctx, db, kind="update_dispatch_status", risk="medium", target=f"shipment:{s.id}",
                        summary=f"{verb} shipment {s.id} to {s.destination}.",
                        payload={"shipment_id": s.id, "status": args.status})
 
@@ -199,6 +231,7 @@ async def commit_update_dispatch(ctx: ToolContext, db: AsyncSession, p: dict) ->
     s.status = p["status"]
     if p["status"] == "dispatched":
         s.dispatched_at = datetime.now(UTC)
+        await _charge_customer(ctx, db, s)
     await ctx.state.set(last_shipment_id=s.id)
     await _refresh_order_status(db, s.order_ref)
     return {"ok": True, "status": "committed", "shipment_id": s.id, "shipment_status": s.status}
@@ -206,7 +239,7 @@ async def commit_update_dispatch(ctx: ToolContext, db: AsyncSession, p: dict) ->
 
 # ---------------------------------------------------------------- delivery
 
-class RecordDeliveryIn(BaseModel):
+class RecordDeliveryIn(WriteArgs):
     shipment_id: int | None = Field(None, description="Shipment number. Omit for the latest shipment in this conversation.")
     outcome: Literal["delivered", "failed", "partial"]
     remarks: str | None = Field(None, description="Anything the employee said, e.g. who received it or why it failed.")
@@ -223,7 +256,7 @@ async def record_delivery(ctx: ToolContext, db: AsyncSession, args: RecordDelive
                 "error": f"Shipment {s.id} is {s.status}; only dispatched shipments can be marked delivered."}
     summary = f"Mark shipment {s.id} to {s.destination} as {args.outcome}" + (
         f" ({args.remarks})" if args.remarks else "") + "."
-    return await draft(ctx, db, kind="record_delivery", risk="medium", summary=summary,
+    return await draft(ctx, db, kind="record_delivery", risk="medium", summary=summary, target=f"shipment:{s.id}",
                        payload={"shipment_id": s.id, "outcome": args.outcome, "remarks": args.remarks})
 
 

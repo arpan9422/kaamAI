@@ -7,20 +7,38 @@ Plays the demo: dispatch order 4521 -> read-back -> "haan" -> committed.
 import asyncio
 import json
 import sys
+import time
 
 import websockets
 
-URL = "ws://localhost:8000/ws/voice?employee_id=1"
+API = "http://localhost:8000"
+
+
+def sign_in() -> str:
+    """Sign in as the first demo employee from the seed (simple-mode PIN login)."""
+    import httpx
+
+    from seed.seed import EMPLOYEES
+
+    _, _, _, login_id, pin, _ = EMPLOYEES[0]
+    r = httpx.post(f"{API}/api/auth/login", json={"login_id": login_id, "pin": pin}, timeout=10)
+    r.raise_for_status()
+    return r.json()["token"]
 TURNS = ["Order 4521 ke 40 cartons Pune dispatch karo", "haan, kar do"]
 
 
 async def run_turn(ws, wait_s: float = 25) -> list[dict]:
     events = []
+    started = time.monotonic()
+    audio_at: list[float] = []
+    audio_bytes = 0
     try:
         while True:
             msg = await asyncio.wait_for(ws.recv(), timeout=wait_s)
-            if isinstance(msg, bytes):
-                continue  # agent audio
+            if isinstance(msg, bytes):  # agent audio, 24 kHz 16-bit mono
+                audio_at.append(time.monotonic())
+                audio_bytes += len(msg)
+                continue
             ev = json.loads(msg)
             events.append(ev)
             if ev["type"] == "transcript" and ev["role"] == "agent":
@@ -31,6 +49,13 @@ async def run_turn(ws, wait_s: float = 25) -> list[dict]:
                 sys.exit(1)
             if ev["type"] == "turn_complete":
                 print()
+                if audio_at:
+                    spoken_s = audio_bytes / 48000
+                    arrival_s = audio_at[-1] - audio_at[0]
+                    print(f"  [streaming] first audio {ev.get('first_audio_ms', '?')} ms after input, "
+                          f"{len(audio_at)} chunks over {arrival_s:.1f}s for {spoken_s:.1f}s of speech; "
+                          f"first chunk at +{(audio_at[0] - started):.1f}s, turn done at +{time.monotonic() - started:.1f}s; "
+                          f"{ev.get('input_transcript_chunks', 0)} input transcript chunks")
                 return events
     except TimeoutError:
         print("\n  (timed out waiting for turn_complete)")
@@ -38,7 +63,8 @@ async def run_turn(ws, wait_s: float = 25) -> list[dict]:
 
 
 async def main() -> None:
-    async with websockets.connect(URL, max_size=None) as ws:
+    url = f"ws://localhost:8000/ws/voice?token={sign_in()}"
+    async with websockets.connect(url, max_size=None) as ws:
         ready = json.loads(await ws.recv())
         print("ready:", ready)
         print("agent: ", end="")

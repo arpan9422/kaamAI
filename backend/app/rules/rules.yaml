@@ -1,0 +1,41 @@
+# KaamAI business rules. The model proposes; these rules decide whether an
+# action is allowed, needs a manager, or is blocked. Edit and restart.
+
+approval_limits:            # INR; above these an employee needs manager approval
+  dispatch_value: 50000
+  payment_amount: 25000
+  expense_amount: 5000
+  receive_value: 200000     # stock bought worth more than this (at cost) needs a manager
+  supplier_payment: 25000
+
+# A purchase rate this much higher than the last purchase of the same item needs a manager.
+price_jump_pct: 10
+# ...and this much lower too: a big drop is usually a typo (Rs 100 instead of Rs 1,750).
+price_drop_pct: 30
+
+restricted_skus:            # always need a manager, whatever the value
+  GHEE-15: "Ghee is a high-value item."
+  MILKPWD-1: "Milk powder stock is audited weekly."
+
+# A new customer order commits the business to selling: floor staff can draft one,
+# but it only becomes a real order once a manager approves it.
+orders_need_approval: true
+
+duplicate_window_minutes: 30   # same order + same items inside this window = duplicate
+
+expense_categories: [fuel, labour, transport, packaging, loading, maintenance, other]
+
+# Which roles may request each kind of action. Approvers skip approval limits.
+permissions:
+  create_order: [employee, manager]   # floor staff may ask; a manager approves (below)
+  create_shipment: [employee, manager]
+  update_dispatch_status: [employee, manager]
+  record_delivery: [employee, manager]
+  record_payment: [employee, manager]
+  record_expense: [employee, manager]
+  receive_stock: [employee, manager]
+  pay_supplier: [manager]          # money going out to suppliers: managers only
+  undo_transaction: [manager]      # reversing anything saved: managers only
+
+undo_window_days: 7                # older actions are corrected with a new entry instead
+approver_roles: [manager]

@@ -12,6 +12,23 @@ class Settings(BaseSettings):
     gemini_api_key: str = ""
     gemini_live_model: str = "gemini-3.1-flash-live-preview"
     gemini_voice: str = "Kore"
+    # Voice latency knobs. Thinking adds delay before speaking; tool use needs little of it.
+    gemini_live_thinking: str = "minimal"     # minimal | low | medium | high | "" (model default)
+    # Hands-free: how long a pause ends the employee's turn. Hold-to-talk ends it on release.
+    voice_silence_ms: int = 600
+    # A dropped voice connection reconnects into the same conversation within this many minutes.
+    live_resume_minutes: int = 30
+    # Keep conversation memory (LangGraph checkpoints in Postgres) and brief the agent from it.
+    memory_enabled: bool = True
+    # Reads bill photos (structured output).
+    gemini_vision_model: str = "gemini-3.5-flash"
+    # Tried in order if the main model is overloaded (503) or rate-limited (429).
+    gemini_vision_fallbacks: str = "gemini-3.8-flash,gemini-2.5-flash"
+    # Embeddings for SOP search.
+    gemini_embedding_model: str = "gemini-embedding-001"
+
+    # Where uploaded bill photos are stored (Cloud Storage on Day 3).
+    upload_dir: str = "uploads"
 
     database_url: str = "postgresql+asyncpg://kaam:kaam@localhost:5433/kaamai"
     redis_url: str = "redis://localhost:6380/0"
@@ -24,6 +41,13 @@ class Settings(BaseSettings):
     default_location: str = "MAIN"
 
     cors_origins: str = "http://localhost:5173"
+
+    # Sign-in. "simple" = login ID + PIN; "firebase" = Firebase Auth email/password.
+    auth_mode: str = "simple"
+    # Signs simple-mode tokens. Set a long random value in .env / Secret Manager.
+    auth_secret: str = "dev-only-change-me"
+    token_hours: int = 12  # one shift
+    firebase_project_id: str = ""
 
 
 @lru_cache

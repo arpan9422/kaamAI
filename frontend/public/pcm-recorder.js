@@ -1,8 +1,8 @@
-// Mic capture: Float32 at the AudioContext rate (16 kHz) -> Int16 PCM chunks of ~100 ms.
+// Mic capture: Float32 at the AudioContext rate (16 kHz) -> Int16 PCM chunks of 40 ms.
 class PcmRecorder extends AudioWorkletProcessor {
   constructor() {
     super()
-    this.buf = new Int16Array(1600)
+    this.buf = new Int16Array(640) // 40 ms at 16 kHz: small chunks keep speech-to-text streaming tight
     this.len = 0
   }
   process(inputs) {

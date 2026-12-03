@@ -3,15 +3,17 @@ risk class. Gemini sees JSON-schema function declarations; every call is
 validated, run in one DB transaction and written to the audit log."""
 
 import copy
+import json
 import logging
 from collections.abc import Awaitable, Callable
 from dataclasses import dataclass, field
 from typing import Any, Literal
 
 from google.genai import types
-from pydantic import BaseModel, ValidationError
+from pydantic import BaseModel, Field, ValidationError
 from sqlalchemy.ext.asyncio import AsyncSession
 
+from app import events
 from app.db import SessionLocal
 from app.models import AuditEvent
 from app.session_state import SessionState
@@ -54,6 +56,15 @@ class Tool:
 TOOLS: dict[str, Tool] = {}
 
 
+class WriteArgs(BaseModel):
+    """Base for tools that change data: lets the model flag what it misheard."""
+
+    uncertain_fields: list[str] = Field(
+        default_factory=list,
+        description="Names of any fields you are NOT sure you heard correctly (e.g. ['quantity']). "
+                    "If any are listed, nothing is drafted and you must ask the employee to repeat them.")
+
+
 def tool(name: str, description: str, input_model: type[BaseModel], risk: Risk):
     def wrap(fn: Handler) -> Handler:
         TOOLS[name] = Tool(name, description, input_model, fn, risk)
@@ -94,34 +105,45 @@ def declarations() -> list[types.FunctionDeclaration]:
 
 async def execute(ctx: ToolContext, name: str, args: dict | None) -> dict:
     args = args or {}
-    t = TOOLS.get(name)
-    if t is None:
-        result = {"ok": False, "status": "error", "error": f"Unknown tool {name}"}
-    else:
-        try:
-            parsed = t.input_model.model_validate(args)
-        except ValidationError as e:
-            result = {"ok": False, "status": "error",
-                      "error": "Invalid arguments", "details": e.errors(include_url=False)}
-        else:
-            try:
-                async with SessionLocal() as db, db.begin():
-                    result = await t.handler(ctx, db, parsed)
-            except Exception as e:  # noqa: BLE001 — the agent must get a spoken-friendly error
-                log.exception("tool %s failed", name)
-                result = {"ok": False, "status": "error", "error": str(e)}
+    result = await _run(ctx, name, args)
 
     status = result.get("status", "ok")
     audit_status = status if status in ("blocked", "error") else "ok"
     async with SessionLocal() as db, db.begin():
-        db.add(AuditEvent(session_id=ctx.session_id, actor_id=ctx.employee_id, tool=name,
-                          input=_jsonable(args), result=_jsonable(result), status=audit_status))
+        ev = AuditEvent(session_id=ctx.session_id, actor_id=ctx.employee_id, tool=name,
+                        input=_jsonable(args), result=_jsonable(result), status=audit_status)
+        db.add(ev)
+        await db.flush()
+        event_id, at = ev.id, ev.created_at
     if ctx.emit:
         await ctx.emit({"type": "tool_result", "tool": name, "args": args, "result": result})
+    events.publish({"type": "activity", "id": event_id, "at": at, "session_id": ctx.session_id,
+                    "employee_id": ctx.employee_id, "tool": name, "args": args, "result": result,
+                    "status": audit_status})
     return result
 
 
-def _jsonable(v):
-    import json
+async def _run(ctx: ToolContext, name: str, args: dict) -> dict:
+    t = TOOLS.get(name)
+    if t is None:
+        return {"ok": False, "status": "error", "error": f"Unknown tool {name}"}
+    try:
+        parsed = t.input_model.model_validate(args)
+    except ValidationError as e:
+        return {"ok": False, "status": "error", "error": "Invalid arguments",
+                "details": e.errors(include_url=False)}
 
+    unsure = getattr(parsed, "uncertain_fields", None)
+    if unsure:  # Confidence gate: never act on a guess.
+        return {"ok": False, "status": "needs_clarification", "uncertain_fields": unsure,
+                "question": f"Ask the employee to repeat: {', '.join(unsure)}. Do not guess."}
+    try:
+        async with SessionLocal() as db, db.begin():
+            return await t.handler(ctx, db, parsed)
+    except Exception as e:  # noqa: BLE001 — the agent must get a spoken-friendly error
+        log.exception("tool %s failed", name)
+        return {"ok": False, "status": "error", "error": str(e)}
+
+
+def _jsonable(v):
     return json.loads(json.dumps(v, default=str))
