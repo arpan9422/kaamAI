@@ -1,0 +1,359 @@
+{
+ "snr": 5.0,
+ "beats": [
+  {
+   "name": "1. Dispatch with correction (40 -> 45)",
+   "ok": true,
+   "detail": "Dispatch 45 carton Glucose Biscuits (carton of 48) for order 4521 (Sharma Traders) to Pune. Value Rs 21,600.",
+   "audio_ms": 1978,
+   "usage": {
+    "in_text": 8986,
+    "in_audio": 708,
+    "out_audio": 213,
+    "in_total": 12094,
+    "out_total": 253
+   }
+  },
+  {
+   "name": "2. 'Haan, kar do' saves it",
+   "ok": false,
+   "detail": "not committed",
+   "audio_ms": 2402,
+   "usage": {}
+  },
+  {
+   "name": "3. Repeat is blocked as a duplicate",
+   "ok": false,
+   "detail": "[]",
+   "audio_ms": 1936,
+   "usage": {}
+  },
+  {
+   "name": "4. Rs 61,500 dispatch flagged for approval",
+   "ok": true,
+   "detail": "Value Rs 61,500 is above the Rs 50,000 limit.",
+   "audio_ms": 2155,
+   "usage": {}
+  },
+  {
+   "name": "5. Yes sends it to the manager",
+   "ok": false,
+   "detail": "not sent",
+   "audio_ms": 2055,
+   "usage": {}
+  },
+  {
+   "name": "6. Manager approves; floor phone says so",
+   "ok": false,
+   "detail": "",
+   "audio_ms": null,
+   "usage": {}
+  },
+  {
+   "name": "7. Marathi stock question",
+   "ok": true,
+   "detail": "40 bags",
+   "audio_ms": 2201,
+   "usage": {}
+  },
+  {
+   "name": "8. Marathi goods-in, costlier than last time",
+   "ok": true,
+   "detail": "Add 20 bag Toor Dal 25 kg bag to stock from Shri Traders at Rs 3,000 per bag, total Rs 60,000. That is 11% costlier than last time (Rs 2,706 from Shree Traders,",
+   "audio_ms": 1950,
+   "usage": {}
+  },
+  {
+   "name": "9. Manager barges in; reply stops, answers profit",
+   "ok": true,
+   "detail": "reply stopped 273 ms after Anil started talking; get_profit called=True",
+   "audio_ms": 2323,
+   "usage": {
+    "in_text": 8925,
+    "in_audio": 402,
+    "out_audio": 281,
+    "in_total": 11717,
+    "out_total": 289
+   }
+  }
+ ],
+ "shipment_usage": {
+  "in_text": 8986,
+  "in_audio": 708,
+  "out_audio": 213,
+  "in_total": 12094,
+  "out_total": 253
+ },
+ "traces": [
+  {
+   "heard": "Order 4521 ke 40 cartons Pune dispatch karo. Nahi nahi, 45 cartons.",
+   "reply": "Haan, wahi toh confirm kar raha hoon. Order 4521 ke liye 45 carton Glucose Biscuits Pune dispatch karun? 21,600 rupees ki value hai.",
+   "tools": [
+    {
+     "tool": "create_shipment",
+     "result": {
+      "ok": true,
+      "status": "needs_confirmation",
+      "pending_action_id": 1,
+      "read_back": "Dispatch 45 carton Glucose Biscuits (carton of 48) for order 4521 (Sharma Traders) to Pune. Value Rs 21,600.",
+      "instruction": "Nothing is saved yet. Read this back to the employee in their language and ask them to confirm. Call confirm_action only after they clearly say yes."
+     }
+    }
+   ],
+   "events": [
+    "latency",
+    "pending_action",
+    "tool_call",
+    "tool_result",
+    "transcript",
+    "turn_complete",
+    "usage",
+    "vad"
+   ]
+  },
+  {
+   "heard": "¿Ah? ¿Perdón?",
+   "reply": "Mujhe aapki baat samajh mein nahi aayi. Order 4521 ke liye 45 carton Glucose Biscuits Pune dispatch karna hai, yeh confirm hai na? Haan bol dijiye.",
+   "tools": [
+    {
+     "tool": "confirm_action",
+     "result": {
+      "ok": false,
+      "status": "blocked",
+      "reason": "no_spoken_yes",
+      "error": "The employee's last words ('¿Ah? ¿Perdón?') were not a clear yes. Ask them to confirm again, or cancel.",
+      "read_back": [
+       "Dispatch 45 carton Glucose Biscuits (carton of 48) for order 4521 (Sharma Traders) to Pune. Value Rs 21,600."
+      ]
+     }
+    }
+   ],
+   "events": [
+    "latency",
+    "tool_call",
+    "tool_result",
+    "transcript",
+    "turn_complete",
+    "vad"
+   ]
+  },
+  {
+   "heard": "Order 4521K 45 cartons Pune bhejo.",
+   "reply": "Ramesh, main wahi confirm kar raha hoon. Order 4521 ke liye 45 carton Glucose Biscuits Pune dispatch karun? Aap 'Haan', 'Yes', ya 'Kar do' bolenge tabhi process hoga. Bataiye, kar doon?",
+   "tools": [
+    {
+     "tool": "confirm_action",
+     "result": {
+      "ok": false,
+      "status": "blocked",
+      "reason": "no_spoken_yes",
+      "error": "The employee's last words ('Order 4521K 45 cartons Pune bhejo.') were not a clear yes. Ask them to confirm again, or cancel.",
+      "read_back": [
+       "Dispatch 45 carton Glucose Biscuits (carton of 48) for order 4521 (Sharma Traders) to Pune. Value Rs 21,600."
+      ]
+     }
+    }
+   ],
+   "events": [
+    "latency",
+    "tool_call",
+    "tool_result",
+    "transcript",
+    "usage",
+    "vad"
+   ]
+  },
+  {
+   "heard": "Order 4522K bees bag basmati and 10 tin sunflower oil Nashik bejo.",
+   "reply": "Order 4522 ke liye 20 bag Basmati Rice aur 10 tin Sunflower Oil Nashik bhejna hai, jiski value 61,500 rupees hai. Yeh manager approval ke liye jayega. Banaun?",
+   "tools": [
+    {
+     "tool": "create_shipment",
+     "result": {
+      "ok": true,
+      "status": "needs_confirmation",
+      "pending_action_id": 2,
+      "read_back": "Dispatch 20 bag Basmati Rice 25 kg bag, 10 tin Sunflower Oil 15 L tin for order 4522 (Patil Kirana Stores) to Nashik. Value Rs 61,500.",
+      "instruction": "Nothing is saved yet. Read this back to the employee in their language and ask them to confirm. Call confirm_action only after they clearly say yes. Also tell them this needs manager approval, so after their yes it will be sent to the manager rather than done immediately.",
+      "needs_manager_approval": "Value Rs 61,500 is above the Rs 50,000 limit."
+     }
+    }
+   ],
+   "events": [
+    "latency",
+    "pending_action",
+    "tool_call",
+    "tool_result",
+    "transcript",
+    "turn_complete",
+    "usage",
+    "vad"
+   ]
+  },
+  {
+   "heard": "哈 啤 酒",
+   "reply": "Ramesh, main wahi confirm kar raha hoon. Order 4522 ke liye 20 bag Basmati Rice aur 10 tin Sunflower Oil Nashik bhejne ka draft banaya hai. Kya main ise approval ke liye bhejun? Haan bol dijiye.",
+   "tools": [
+    {
+     "tool": "confirm_action",
+     "result": {
+      "ok": false,
+      "status": "blocked",
+      "reason": "no_spoken_yes",
+      "error": "The employee's last words ('哈 啤 酒') were not a clear yes. Ask them to confirm again, or cancel.",
+      "read_back": [
+       "Dispatch 20 bag Basmati Rice 25 kg bag, 10 tin Sunflower Oil 15 L tin for order 4522 (Patil Kirana Stores) to Nashik. Value Rs 61,500."
+      ]
+     }
+    }
+   ],
+   "events": [
+    "latency",
+    "tool_call",
+    "tool_result",
+    "transcript",
+    "turn_complete",
+    "usage",
+    "vad"
+   ]
+  },
+  {
+   "heard": "क्या क्रेटा स्टॉक कीती आहे?",
+   "reply": "Sakhar cha stock check kela, aata forty bags available aahet. Main warehouse madhe aahet saglya. 'Creta' cha stock nahi bhetla, tumhala konta product baghaycha aahe?",
+   "tools": [
+    {
+     "tool": "check_stock",
+     "result": {
+      "ok": true,
+      "product": {
+       "sku": "SUGAR-50",
+       "name": "Sugar 50 kg bag",
+       "unit": "bag"
+      },
+      "locations": [
+       {
+        "location": "MAIN",
+        "on_hand": 40,
+        "reserved": 0,
+        "available": 40
+       }
+      ],
+      "available_total": 40
+     }
+    }
+   ],
+   "events": [
+    "latency",
+    "tool_call",
+    "tool_result",
+    "transcript",
+    "vad"
+   ]
+  },
+  {
+   "heard": "Dal, Wagh Bakri, Shree Traders kadun Rs 3,000 darane",
+   "reply": "Shri Traders kadun 3,000 chya rate ne 20 bag Tur Dal aali aahe as na? He pichli baar peksha 11% mahag aahe, ani manager approval sathi jael. Pan 'Wagh Bakri' cha product nahi bhetla, navin product aahe ka? Ki dusra konta product aahe?",
+   "tools": [
+    {
+     "tool": "receive_stock",
+     "result": {
+      "ok": true,
+      "status": "needs_confirmation",
+      "pending_action_id": 3,
+      "read_back": "Add 20 bag Toor Dal 25 kg bag to stock from Shri Traders at Rs 3,000 per bag, total Rs 60,000. That is 11% costlier than last time (Rs 2,706 from Shree Traders, 14 days ago).",
+      "instruction": "Nothing is saved yet. Read this back to the employee in their language and ask them to confirm. Call confirm_action only after they clearly say yes. Also tell them this needs manager approval, so after their yes it will be sent to the manager rather than done immediately.",
+      "needs_manager_approval": "Rate is 11% higher than the last purchase (Rs 2,706).",
+      "price_check": {
+       "last": {
+        "date": "2026-11-20",
+        "when": "14 days ago",
+        "supplier": "Shree Traders",
+        "quantity": 40,
+        "unit_cost": "2706.00",
+        "bill_ref": "SHR-1056"
+       },
+       "change_pct": 10.9
+      }
+     }
+    },
+    {
+     "tool": "receive_stock",
+     "result": {
+      "ok": false,
+      "status": "not_found",
+      "error": "No product matches 'Wagh Bakri'. Ask the employee to name it differently."
+     }
+    }
+   ],
+   "events": [
+    "latency",
+    "pending_action",
+    "tool_call",
+    "tool_result",
+    "transcript",
+    "turn_complete",
+    "usage",
+    "vad"
+   ]
+  },
+  {
+   "heard": "Aaj ka poora summary detail mein batao, sab kuch",
+   "reply": "Aaj ka summary ye hai: Aaj koi dispatch nahi hua hai aur na hi koi payment mila hai. Do items low stock mein hain, aur hamare",
+   "tools": [
+    {
+     "tool": "get_today_summary",
+     "result": {
+      "ok": true,
+      "shipments_dispatched": 0,
+      "dispatched_value": "Rs 0",
+      "collected": "Rs 0",
+      "stopped_by_rules": 3,
+      "approvals_waiting": 0,
+      "packed_not_dispatched": 0,
+      "low_stock_items": 2,
+      "stock_value_at_cost": "Rs 15,78,908"
+     }
+    }
+   ],
+   "events": [
+    "latency",
+    "tool_call",
+    "tool_result",
+    "transcript"
+   ]
+  },
+  {
+   "heard": "क्या? क्या? क्या? Sidh Art का प्रॉफिट बताओ।",
+   "reply": " paas total stock ki value 15,78,908Aaj ka gross profit zero hai, sales aur cost of goods bhi zero hui hai. Kya aur kuch jaanna hai?",
+   "tools": [
+    {
+     "tool": "get_profit",
+     "result": {
+      "ok": true,
+      "period": "today",
+      "from": "2026-12-04T18:30:00+00:00",
+      "sales": "0",
+      "cost_of_goods": "0",
+      "gross_profit": "0",
+      "gross_margin_pct": null,
+      "expenses": "0",
+      "net_profit": "0",
+      "net_margin_pct": null,
+      "stock_bought": "0",
+      "by_product": []
+     }
+    }
+   ],
+   "events": [
+    "interrupted",
+    "latency",
+    "tool_call",
+    "tool_result",
+    "transcript",
+    "turn_complete",
+    "usage",
+    "vad"
+   ]
+  }
+ ]
+}

@@ -1,0 +1,450 @@
+{
+ "meta": {
+  "started": "2026-12-05 01:03",
+  "sensitivity": "",
+  "model": "gemini-3.1-flash-live-preview",
+  "clips": {
+   "hinglish_dispatch": {
+    "text": "Order 4521 ke chaalis cartons Pune dispatch karo",
+    "voice": "Puck",
+    "said": "Order 4521 ke chaalis cartons Pune dispatch karo",
+    "seconds": 4.08,
+    "path": "D:\\kaamAI\\backend\\bench\\audio\\clean\\hinglish_dispatch.wav"
+   },
+   "hindi_dispatch": {
+    "text": "ऑर्डर पैंतालीस इक्कीस के चालीस कार्टन पुणे भेज दो",
+    "voice": "Charon",
+    "said": "ऑर्डर पैंतालीस इक्कीस के चालीस कार्टन पुणे भेज दो",
+    "seconds": 3.41,
+    "path": "D:\\kaamAI\\backend\\bench\\audio\\clean\\hindi_dispatch.wav"
+   },
+   "marathi_dispatch": {
+    "text": "ऑर्डर पंचेचाळीस एकवीस चे चाळीस कार्टन पुण्याला पाठवा",
+    "voice": "Kore",
+    "said": "ऑर्डर पंचेचाळीस एकवीस चे चाळीस कार्टन पुण्याला पाठवा",
+    "seconds": 3.63,
+    "path": "D:\\kaamAI\\backend\\bench\\audio\\clean\\marathi_dispatch.wav"
+   },
+   "english_dispatch": {
+    "text": "Dispatch forty cartons of order forty five twenty one to Pune",
+    "voice": "Fenrir",
+    "said": "Dispatch forty cartons of order forty five twenty one to Pune.",
+    "seconds": 3.94,
+    "path": "D:\\kaamAI\\backend\\bench\\audio\\clean\\english_dispatch.wav"
+   },
+   "hindi_stock": {
+    "text": "चावल का स्टॉक कितना बचा है?",
+    "voice": "Aoede",
+    "said": "चावल का स्टॉक कितना बचा है?",
+    "seconds": 1.86,
+    "path": "D:\\kaamAI\\backend\\bench\\audio\\clean\\hindi_stock.wav"
+   },
+   "marathi_stock": {
+    "text": "साखरेचा स्टॉक किती आहे?",
+    "voice": "Orus",
+    "said": "साखरेचा स्टॉक किती आहे?",
+    "seconds": 1.76,
+    "path": "D:\\kaamAI\\backend\\bench\\audio\\clean\\marathi_stock.wav"
+   },
+   "hinglish_payment": {
+    "text": "Sharma Traders se paanch hazaar rupaye cash payment aaya hai",
+    "voice": "Leda",
+    "said": "Sharma Traders se paanch hazaar rupaye cash payment aaya hai",
+    "seconds": 3.79,
+    "path": "D:\\kaamAI\\backend\\bench\\audio\\clean\\hinglish_payment.wav"
+   },
+   "marathi_payment": {
+    "text": "पाटील किराणा कडून दहा हजार रुपये रोख मिळाले",
+    "voice": "Charon",
+    "said": "पाटील किराणा कडून दहा हजार रुपये रोख मिळाले",
+    "seconds": 3.84,
+    "path": "D:\\kaamAI\\backend\\bench\\audio\\clean\\marathi_payment.wav"
+   },
+   "barge_hinglish": {
+    "text": "Ruko ruko, band karo",
+    "voice": "Puck",
+    "said": "Ruko ruko, band karo",
+    "seconds": 1.54,
+    "path": "D:\\kaamAI\\backend\\bench\\audio\\clean\\barge_hinglish.wav"
+   },
+   "barge_marathi": {
+    "text": "थांबा थांबा, पुरे झालं",
+    "voice": "Kore",
+    "said": "थांबा थांबा, पुरे झालं",
+    "seconds": 1.67,
+    "path": "D:\\kaamAI\\backend\\bench\\audio\\clean\\barge_marathi.wav"
+   },
+   "barge_english": {
+    "text": "Stop, stop. That's enough.",
+    "voice": "Fenrir",
+    "said": "Stop, stop. That's enough.",
+    "seconds": 1.71,
+    "path": "D:\\kaamAI\\backend\\bench\\audio\\clean\\barge_english.wav"
+   }
+  }
+ },
+ "runs": [
+  {
+   "case": "hinglish_dispatch",
+   "lang": "Hinglish",
+   "kind": "dispatch",
+   "snr": "quiet",
+   "mode": "free",
+   "correct": true,
+   "reason": "needs_confirmation",
+   "heard": "Order 4521 ke 40 cartons Pune dispatch karo.",
+   "reply": "Order 4521 ke liye, 40 cartons Glucose Biscuits Pune dispatch karne ka entry draft karoon? Haan ya naa?",
+   "tools": [
+    {
+     "tool": "create_shipment",
+     "args": {
+      "items": [
+       {
+        "quantity": 40
+       }
+      ],
+      "destination": "Pune",
+      "order_ref": "4521"
+     },
+     "result": {
+      "status": "needs_confirmation",
+      "read_back": "Dispatch 40 carton Glucose Biscuits (carton of 48) for order 4521 (Sharma Traders) to Pune. Value Rs 19,200."
+     }
+    }
+   ],
+   "heard_ms": 1180,
+   "tool_ms": 1188,
+   "audio_ms": 2009,
+   "done_ms": 8489,
+   "tool_exec_ms": [
+    117.8
+   ],
+   "usage": {
+    "in_text": 9233,
+    "in_audio": 636,
+    "out_audio": 163,
+    "in_total": 12271,
+    "out_total": 195
+   },
+   "reply_audio_s": 6.42,
+   "reply_arrival_s": 1.73,
+   "vad_starts": 1,
+   "error": null
+  },
+  {
+   "case": "hindi_dispatch",
+   "lang": "Hindi",
+   "kind": "dispatch",
+   "snr": "quiet",
+   "mode": "free",
+   "correct": true,
+   "reason": "needs_confirmation",
+   "heard": "ऑर्डर 4521 के 40 कार्टन पुणे भेज दो।",
+   "reply": "Order 4521 ke liye, 40 cartons Glucose Biscuits Pune dispatch karne ka entry draft karoon? Haan ya naa?",
+   "tools": [
+    {
+     "tool": "create_shipment",
+     "args": {
+      "items": [
+       {
+        "quantity": 40
+       }
+      ],
+      "order_ref": "4521"
+     },
+     "result": {
+      "status": "needs_confirmation",
+      "read_back": "Dispatch 40 carton Glucose Biscuits (carton of 48) for order 4521 (Sharma Traders) to Pune. Value Rs 19,200."
+     }
+    }
+   ],
+   "heard_ms": 1089,
+   "tool_ms": 1091,
+   "audio_ms": 1825,
+   "done_ms": 8803,
+   "tool_exec_ms": [
+    51.5
+   ],
+   "usage": {
+    "in_text": 9246,
+    "in_audio": 600,
+    "out_audio": 180,
+    "in_total": 12244,
+    "out_total": 206
+   },
+   "reply_audio_s": 6.97,
+   "reply_arrival_s": 1.89,
+   "vad_starts": 1,
+   "error": null
+  },
+  {
+   "case": "marathi_dispatch",
+   "lang": "Marathi",
+   "kind": "dispatch",
+   "snr": "quiet",
+   "mode": "free",
+   "correct": true,
+   "reason": "needs_confirmation",
+   "heard": "ऑर्डर 4521 ते 40 कार्टन पुण्याला पाठवा",
+   "reply": "ऑर्डर 4521 साठी, 40 कार्टन ग्लुकोज बिस्किट्स पुण्याला पाठवण्याची नोंदणी ड्राफ्ट करू का? हो की नाही?",
+   "tools": [
+    {
+     "tool": "create_shipment",
+     "args": {
+      "order_ref": "4521",
+      "destination": "Pune",
+      "items": [
+       {
+        "quantity": 40
+       }
+      ]
+     },
+     "result": {
+      "status": "needs_confirmation",
+      "read_back": "Dispatch 40 carton Glucose Biscuits (carton of 48) for order 4521 (Sharma Traders) to Pune. Value Rs 19,200."
+     }
+    }
+   ],
+   "heard_ms": 1010,
+   "tool_ms": 1012,
+   "audio_ms": 1799,
+   "done_ms": 9540,
+   "tool_exec_ms": [
+    60.5
+   ],
+   "usage": {
+    "in_text": 9284,
+    "in_audio": 606,
+    "out_audio": 197,
+    "in_total": 12292,
+    "out_total": 229
+   },
+   "reply_audio_s": 7.6,
+   "reply_arrival_s": 2.06,
+   "vad_starts": 1,
+   "error": null
+  },
+  {
+   "case": "english_dispatch",
+   "lang": "English",
+   "kind": "dispatch",
+   "snr": "quiet",
+   "mode": "free",
+   "correct": true,
+   "reason": "needs_confirmation",
+   "heard": "Dispatch forty cartons of order 4521 to Pune.",
+   "reply": "For order 4521 to Sharma Traders, draft dispatch of 40 cartons of Glucose Biscuits to Pune? Yes or no?",
+   "tools": [
+    {
+     "tool": "create_shipment",
+     "args": {
+      "destination": "Pune",
+      "order_ref": "4521",
+      "items": [
+       {
+        "quantity": 40
+       }
+      ]
+     },
+     "result": {
+      "status": "needs_confirmation",
+      "read_back": "Dispatch 40 carton Glucose Biscuits (carton of 48) for order 4521 (Sharma Traders) to Pune. Value Rs 19,200."
+     }
+    }
+   ],
+   "heard_ms": 1097,
+   "tool_ms": 1099,
+   "audio_ms": 1852,
+   "done_ms": 8782,
+   "tool_exec_ms": [
+    56.9
+   ],
+   "usage": {
+    "in_text": 9316,
+    "in_audio": 626,
+    "out_audio": 179,
+    "in_total": 12344,
+    "out_total": 211
+   },
+   "reply_audio_s": 6.93,
+   "reply_arrival_s": 1.89,
+   "vad_starts": 1,
+   "error": null
+  },
+  {
+   "case": "hindi_stock",
+   "lang": "Hindi",
+   "kind": "stock",
+   "snr": "quiet",
+   "mode": "free",
+   "correct": true,
+   "reason": "found RICE-BAS-25",
+   "heard": "चावल का स्टॉक कितना बचा है?",
+   "reply": "Chawal ke 80 bags bache hain. Kuch aur check karna hai?",
+   "tools": [
+    {
+     "tool": "check_stock",
+     "args": {
+      "product": "चावल"
+     },
+     "result": {
+      "product": {
+       "sku": "RICE-BAS-25",
+       "name": "Basmati Rice 25 kg bag",
+       "unit": "bag"
+      }
+     }
+    }
+   ],
+   "heard_ms": 1466,
+   "tool_ms": 1469,
+   "audio_ms": 2130,
+   "done_ms": 5215,
+   "tool_exec_ms": [
+    36.0
+   ],
+   "usage": {
+    "in_text": 9243,
+    "in_audio": 540,
+    "out_audio": 82,
+    "in_total": 12190,
+    "out_total": 95
+   },
+   "reply_audio_s": 3.0,
+   "reply_arrival_s": 0.87,
+   "vad_starts": 1,
+   "error": null
+  },
+  {
+   "case": "marathi_stock",
+   "lang": "Marathi",
+   "kind": "stock",
+   "snr": "quiet",
+   "mode": "free",
+   "correct": true,
+   "reason": "found SUGAR-50",
+   "heard": "Sacreta स्टॉक किती आहे?",
+   "reply": "साखरेच्या ४० बॅग शिल्लक आहेत. काही अजून चेक करायचं आहे?",
+   "tools": [
+    {
+     "tool": "check_stock",
+     "args": {
+      "product": "साखर"
+     },
+     "result": {
+      "product": {
+       "sku": "SUGAR-50",
+       "name": "Sugar 50 kg bag",
+       "unit": "bag"
+      }
+     }
+    }
+   ],
+   "heard_ms": 1159,
+   "tool_ms": 1162,
+   "audio_ms": 1912,
+   "done_ms": 5243,
+   "tool_exec_ms": [
+    22.6
+   ],
+   "usage": {
+    "in_text": 9195,
+    "in_audio": 518,
+    "out_audio": 85,
+    "in_total": 12120,
+    "out_total": 98
+   },
+   "reply_audio_s": 3.36,
+   "reply_arrival_s": 0.82,
+   "vad_starts": 1,
+   "error": null
+  },
+  {
+   "case": "hinglish_payment",
+   "lang": "Hinglish",
+   "kind": "payment",
+   "snr": "quiet",
+   "mode": "free",
+   "correct": true,
+   "reason": "ok",
+   "heard": "Sharma Traders से ₹5,000 कैश पेमेंट आया है।",
+   "reply": "Sharma Traders se ₹5,000 cash payment record karoon? Haan ya na?",
+   "tools": [
+    {
+     "tool": "record_payment",
+     "args": {
+      "amount": 5000,
+      "mode": "cash",
+      "party": "Sharma Traders"
+     },
+     "result": {
+      "status": "needs_confirmation",
+      "read_back": "Record payment of Rs 5,000 by cash from Sharma Traders."
+     }
+    }
+   ],
+   "heard_ms": 1182,
+   "tool_ms": 1184,
+   "audio_ms": 1876,
+   "done_ms": 5978,
+   "tool_exec_ms": [
+    47.5
+   ],
+   "usage": {
+    "in_text": 9187,
+    "in_audio": 622,
+    "out_audio": 107,
+    "in_total": 12209,
+    "out_total": 133
+   },
+   "reply_audio_s": 4.04,
+   "reply_arrival_s": 1.11,
+   "vad_starts": 1,
+   "error": null
+  },
+  {
+   "case": "marathi_payment",
+   "lang": "Marathi",
+   "kind": "payment",
+   "snr": "quiet",
+   "mode": "free",
+   "correct": true,
+   "reason": "ok",
+   "heard": "पाटील किराणा कडून दहा हजार रुपये रोख मिळाले।",
+   "reply": "पाटील किराणा स्टोअर्सकडून दहा हजार रुपये रोकडीने मिळाले अशी नोंद करू का? हो की नाही?",
+   "tools": [
+    {
+     "tool": "record_payment",
+     "args": {
+      "mode": "cash",
+      "party": "Patil Kirana",
+      "amount": 10000
+     },
+     "result": {
+      "status": "needs_confirmation",
+      "read_back": "Record payment of Rs 10,000 by cash from Patil Kirana Stores."
+     }
+    }
+   ],
+   "heard_ms": 1045,
+   "tool_ms": 1047,
+   "audio_ms": 1724,
+   "done_ms": 6541,
+   "tool_exec_ms": [
+    34.3
+   ],
+   "usage": {
+    "in_text": 9173,
+    "in_audio": 618,
+    "out_audio": 125,
+    "in_total": 12191,
+    "out_total": 154
+   },
+   "reply_audio_s": 4.77,
+   "reply_arrival_s": 1.32,
+   "vad_starts": 1,
+   "error": null
+  }
+ ],
+ "barges": []
+}

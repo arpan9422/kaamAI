@@ -1,0 +1,37 @@
+sensitivity,trial,language,noise,echo,stopped,stop_ms,false_stops
+model default,barge_hinglish,Hinglish,quiet,no,1,241,0
+model default,barge_marathi,Marathi,quiet,no,1,252,0
+model default,barge_english,English,quiet,no,1,370,0
+model default,barge_hinglish,Hinglish,10 dB,no,1,418,0
+model default,barge_marathi,Marathi,10 dB,no,1,371,0
+model default,barge_english,English,10 dB,no,0,,0
+model default,barge_hinglish,Hinglish,5 dB,no,1,1415,0
+model default,barge_marathi,Marathi,5 dB,no,1,445,0
+model default,barge_english,English,5 dB,no,0,,0
+model default,barge_hinglish,Hinglish,0 dB,no,0,,0
+model default,barge_marathi,Marathi,0 dB,no,1,742,0
+model default,barge_english,English,0 dB,no,0,,0
+model default,noise only,,10 dB,no,,,0
+model default,noise only,,10 dB,yes,,,0
+model default,noise only,,5 dB,no,,,0
+model default,noise only,,5 dB,yes,,,0
+model default,noise only,,0 dB,no,,,0
+model default,noise only,,0 dB,yes,,,0
+high,barge_hinglish,Hinglish,quiet,no,1,283,0
+high,barge_marathi,Marathi,quiet,no,1,283,0
+high,barge_english,English,quiet,no,1,451,0
+high,barge_hinglish,Hinglish,10 dB,no,1,505,0
+high,barge_marathi,Marathi,10 dB,no,1,431,0
+high,barge_english,English,10 dB,no,0,,0
+high,barge_hinglish,Hinglish,5 dB,no,1,390,0
+high,barge_marathi,Marathi,5 dB,no,1,799,0
+high,barge_english,English,5 dB,no,0,,0
+high,barge_hinglish,Hinglish,0 dB,no,0,,0
+high,barge_marathi,Marathi,0 dB,no,0,,0
+high,barge_english,English,0 dB,no,0,,0
+high,noise only,,10 dB,no,,,2
+high,noise only,,10 dB,yes,,,0
+high,noise only,,5 dB,no,,,0
+high,noise only,,5 dB,yes,,,0
+high,noise only,,0 dB,no,,,0
+high,noise only,,0 dB,yes,,,0

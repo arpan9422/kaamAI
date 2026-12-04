@@ -1,9 +1,13 @@
-"""Who is calling. Two modes, one switch (AUTH_MODE):
+"""Who is calling. One switch (AUTH_MODE):
 
 - simple   : login ID + 4-6 digit PIN (hashed with PBKDF2); the server issues a signed
              token (HS256) valid for one shift.
-- firebase : the app signs in with Firebase Auth (email/password); the server verifies
-             the Firebase ID token and maps it to an employee by email.
+- firebase : the app signs in with Firebase Auth (email/password or Google); the server
+             verifies the Firebase ID token and maps it to an employee by uid, then email.
+- both     : either kind of token works (Firebase for everyone, PINs for shared floor phones).
+
+Anyone can sign up with Firebase, but the account waits ("pending") until a manager
+approves it; until then it can reach only the sign-up endpoints.
 
 Either way the server decides who the employee is from the token; IDs sent by the
 browser are never trusted."""
@@ -99,21 +103,53 @@ def _firebase():
     return fb_auth
 
 
-async def _firebase_user(id_token: str) -> User:
+@dataclass(frozen=True)
+class FirebaseIdentity:
+    uid: str
+    email: str
+    name: str
+    email_verified: bool
+
+
+async def firebase_identity(id_token: str | None) -> FirebaseIdentity:
+    if not id_token:
+        raise HTTPException(401, "Please sign in.")
     try:
         claims = await asyncio.to_thread(_firebase().verify_id_token, id_token)
     except Exception as e:  # noqa: BLE001 — any verification failure is a 401
         raise HTTPException(401, "Sign-in expired or invalid. Please sign in again.") from e
-    uid, email = claims.get("uid"), (claims.get("email") or "").lower()
+    return FirebaseIdentity(uid=claims["uid"], email=(claims.get("email") or "").lower(),
+                            name=claims.get("name") or "", email_verified=bool(claims.get("email_verified")))
+
+
+async def employee_for(who: FirebaseIdentity, db) -> Employee | None:
+    """The employee this Firebase account belongs to: by uid, else by email (linking it)."""
+    e = await db.scalar(select(Employee).where(Employee.firebase_uid == who.uid))
+    if e is None and who.email:
+        e = await db.scalar(select(Employee).where(func.lower(Employee.email) == who.email,
+                                                   Employee.firebase_uid.is_(None)))
+        if e is not None:
+            e.firebase_uid = who.uid  # link on first sign-in
+    return e
+
+
+async def _firebase_user(id_token: str) -> User:
+    who = await firebase_identity(id_token)
     async with SessionLocal() as db, db.begin():
-        e = await db.scalar(select(Employee).where(Employee.firebase_uid == uid))
-        if e is None and email:
-            e = await db.scalar(select(Employee).where(func.lower(Employee.email) == email))
-            if e is not None:
-                e.firebase_uid = uid  # link on first sign-in
+        e = await employee_for(who, db)
+        if e is not None and e.signup_status == "pending":
+            raise HTTPException(403, "Your account is waiting for a manager's approval.")
         if e is None or not e.active:
-            raise HTTPException(403, f"No active KaamAI employee is set up for {email or 'this account'}.")
+            raise HTTPException(403, f"No active KaamAI employee is set up for {who.email or 'this account'}.")
         return _user(e)
+
+
+def is_firebase_token(token: str) -> bool:
+    """Firebase ID tokens are RS256 with a key id; our PIN tokens are HS256."""
+    try:
+        return jwt.get_unverified_header(token).get("alg") == "RS256"
+    except jwt.InvalidTokenError:
+        return False
 
 
 # ---------------------------------------------------------------- resolving the caller
@@ -122,7 +158,7 @@ async def user_from_token(token: str | None) -> User:
     if not token:
         raise HTTPException(401, "Please sign in.")
     s = get_settings()
-    if s.auth_mode == "firebase":
+    if s.auth_mode == "firebase" or (s.auth_mode == "both" and is_firebase_token(token)):
         return await _firebase_user(token)
     try:
         claims = jwt.decode(token, s.auth_secret, algorithms=["HS256"])

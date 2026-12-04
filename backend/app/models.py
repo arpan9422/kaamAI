@@ -39,6 +39,9 @@ class Employee(Base):
     email: Mapped[str | None] = mapped_column(String(200), unique=True)
     firebase_uid: Mapped[str | None] = mapped_column(String(128), unique=True)
     active: Mapped[bool] = mapped_column(default=True, server_default="true")
+    # Self sign-up with Firebase: "pending" until a manager approves (then None), or "rejected".
+    signup_status: Mapped[str | None] = mapped_column(String(20))
+    signed_up_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
 
 
 class Product(Base):

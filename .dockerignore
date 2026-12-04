@@ -1,0 +1,18 @@
+# What the Docker build context leaves out (same as .gcloudignore).
+.git/
+.gitignore
+**/.env
+**/.env.*
+!**/.env.example
+**/node_modules/
+**/.venv/
+**/__pycache__/
+**/*.pyc
+**/.pytest_cache/
+frontend/dist/
+backend/uploads/
+backend/api.log
+backend/bench/audio/
+backend/bench/results/
+docs/*.wav
+*.log

@@ -1,0 +1,15 @@
+  r_yes               1.59s  Puck    said: Haan, dispatch kar do
+  r_yes2              1.47s  Puck    said: Haan, manager ko bhej do
+Starting bench server (test database), dock noise at 5 dB SNR…
+  PASS  1. Dispatch with correction (40 -> 45)       Dispatch 45 carton Glucose Biscuits (carton of 48) for order 4521 (Sharma Traders) to Pune. Value Rs 21,600.  (reply audio 2228 ms)
+  FAIL  2. 'Haan, dispatch kar do' saves it          not committed
+  FAIL  3. Repeat is blocked as a duplicate          []  (reply audio 1057 ms)
+  PASS  4. Rs 61,500 dispatch flagged for approval   Value Rs 61,500 is above the Rs 50,000 limit.  (reply audio 2660 ms)
+  FAIL  5. Yes sends it to the manager               not sent  (reply audio 2043 ms)
+  FAIL  6. Manager approves; floor phone says so     
+  PASS  7. Marathi stock question                    40 bags  (reply audio 2554 ms)
+  FAIL  8. Marathi goods-in, costlier than last time []  (reply audio 1209 ms)
+  PASS  9. Manager barges in; reply stops, answers profit reply stopped 285 ms after Anil started talking; get_profit called=True  (reply audio 2210 ms)
+
+4/9 beats passed with dock noise at 5 dB SNR.
+Tokens for one shipment (request with correction + read-back + yes + saved): {'in_text': 9145, 'in_audio': 700, 'out_audio': 182, 'in_total': 12245, 'out_total': 222}

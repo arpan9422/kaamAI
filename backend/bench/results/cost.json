@@ -1,0 +1,44 @@
+{
+ "prices_usd_per_1m": {
+  "in_text": 0.75,
+  "in_audio": 3.0,
+  "out_text": 4.5,
+  "out_audio": 12.0
+ },
+ "usd_inr": 85.0,
+ "bench": {
+  "file": "bench-20261204-2354.json",
+  "turns": 51,
+  "usd_per_turn_median": 0.0116445,
+  "input_tokens_per_turn_median": 11384,
+  "audio_in_tokens_median_handsfree": 602.0,
+  "audio_in_tokens_median_hold": 602,
+  "usd_per_turn_p90": 0.0123399
+ },
+ "turns_per_shipment": 4,
+ "per_shipment": {
+  "voice_usd": 0.046578,
+  "voice_inr": 3.95913,
+  "infra_usd": 0.029743589743589743,
+  "infra_inr": 2.528205128205128,
+  "total_inr": 6.487335128205128
+ },
+ "monthly": {
+  "shipments": 3900,
+  "voice_inr": 15440.607,
+  "infra_inr": 9860.0,
+  "handsfree_open_mic_inr_if_always_on": 35801.99999999999,
+  "assumptions": {
+   "shipments_per_day": 150,
+   "days": 26,
+   "devices": 6,
+   "shift_hours": 9,
+   "infra_usd": {
+    "Cloud Run (1 vCPU, 1 GiB, min 1 instance)": 55,
+    "Cloud SQL Postgres (shared core + 20 GB)": 15,
+    "Memorystore Redis Basic 1 GB ($0.049/GiB-hour list)": 36,
+    "Storage, logs, egress": 10
+   }
+  }
+ }
+}

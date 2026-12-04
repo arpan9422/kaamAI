@@ -1,0 +1,362 @@
+{
+ "snr": 5,
+ "beats": [
+  {
+   "name": "1. Dispatch with correction (40 -> 45)",
+   "ok": true,
+   "detail": "Dispatch 45 carton Glucose Biscuits (carton of 48) for order 4521 (Sharma Traders) to Pune. Value Rs 21,600.",
+   "audio_ms": 2395,
+   "usage": {}
+  },
+  {
+   "name": "2. 'Haan, kar do' saves it",
+   "ok": true,
+   "detail": "Shipment 1 dispatched to Pune.",
+   "audio_ms": 5349,
+   "usage": {
+    "in_text": 8864,
+    "in_audio": 1194,
+    "out_audio": 78,
+    "in_total": 12614,
+    "out_total": 92
+   }
+  },
+  {
+   "name": "3. Repeat is blocked as a duplicate",
+   "ok": true,
+   "detail": "Looks like a duplicate: the same items for order 4521 already went out as shipment 1 just now.",
+   "audio_ms": 2126,
+   "usage": {}
+  },
+  {
+   "name": "4. Rs 61,500 dispatch flagged for approval",
+   "ok": false,
+   "detail": "[{'ok': False, 'status': 'needs_clarification', 'question': \"'basmati aur 10 tin sunflower tel' could be several products. Ask which one.\", ",
+   "audio_ms": 3653,
+   "usage": {}
+  },
+  {
+   "name": "5. Yes sends it to the manager",
+   "ok": false,
+   "detail": "not sent",
+   "audio_ms": 1622,
+   "usage": {
+    "in_text": 4753,
+    "in_audio": 1376,
+    "out_audio": 190,
+    "in_total": 7675,
+    "out_total": 190
+   }
+  },
+  {
+   "name": "6. Manager approves; floor phone says so",
+   "ok": false,
+   "detail": "",
+   "audio_ms": null,
+   "usage": {}
+  },
+  {
+   "name": "7. Marathi stock question",
+   "ok": true,
+   "detail": "40 bags",
+   "audio_ms": 3601,
+   "usage": {}
+  },
+  {
+   "name": "8. Marathi goods-in, costlier than last time",
+   "ok": false,
+   "detail": "[{'ok': False, 'status': 'error', 'error': 'Invalid arguments', 'details': [{'type': 'greater_than', 'loc': ['quantity'], 'msg': 'Input should be greater than 0",
+   "audio_ms": null,
+   "usage": {
+    "in_text": 4221,
+    "in_audio": 487,
+    "in_total": 5971,
+    "out_total": 46
+   }
+  },
+  {
+   "name": "9. Manager barges in; reply stops, answers profit",
+   "ok": false,
+   "detail": "reply stopped 4547 ms after Anil started talking; get_profit called=False",
+   "audio_ms": 468,
+   "usage": {
+    "in_text": 8328,
+    "in_audio": 402,
+    "out_audio": 337,
+    "in_total": 11120,
+    "out_total": 345
+   }
+  }
+ ],
+ "shipment_usage": {
+  "in_text": 17497,
+  "in_audio": 1902,
+  "out_audio": 289,
+  "in_total": 24357,
+  "out_total": 342
+ },
+ "traces": [
+  {
+   "heard": "Order 4521 ke 40 cartons Pune dispatch karo. Nahi nahi, 45 cartons.",
+   "reply": "Order 4521 ke liye 45 cartons Glucose Biscuits Pune bhejna bilkul final hai? Value Rs 21,600. Kar doon?",
+   "tools": [
+    {
+     "tool": "create_shipment",
+     "result": {
+      "ok": true,
+      "status": "needs_confirmation",
+      "pending_action_id": 1,
+      "read_back": "Dispatch 45 carton Glucose Biscuits (carton of 48) for order 4521 (Sharma Traders) to Pune. Value Rs 21,600.",
+      "instruction": "Nothing is saved yet. Read this back to the employee in their language and ask them to confirm. Call confirm_action only after they clearly say yes."
+     }
+    }
+   ],
+   "events": [
+    "latency",
+    "pending_action",
+    "tool_call",
+    "tool_result",
+    "transcript",
+    "turn_complete",
+    "vad"
+   ]
+  },
+  {
+   "heard": "हां, कर दो।",
+   "reply": "Theek hai, shipment 1 dispatch ho gaya Pune ke liye.",
+   "tools": [
+    {
+     "tool": "confirm_action",
+     "result": {
+      "ok": true,
+      "status": "committed",
+      "shipment_id": 1,
+      "shipment_status": "dispatched",
+      "message": "Shipment 1 dispatched to Pune."
+     }
+    }
+   ],
+   "events": [
+    "latency",
+    "pending_action",
+    "tool_call",
+    "tool_result",
+    "transcript",
+    "turn_complete",
+    "usage",
+    "vad"
+   ]
+  },
+  {
+   "heard": "45 cartons Pune bhejo.",
+   "reply": "Aapne abhi order 4521 ke liye 45 cartons Pune dispatch kar diye hain, jo shipment 1 ban gaya tha. Ye wahi duplicate request hai, kuch aur bhejna hai kya?",
+   "tools": [
+    {
+     "tool": "create_shipment",
+     "result": {
+      "ok": false,
+      "status": "blocked",
+      "reason": "duplicate",
+      "error": "Looks like a duplicate: the same items for order 4521 already went out as shipment 1 just now."
+     }
+    }
+   ],
+   "events": [
+    "latency",
+    "tool_call",
+    "tool_result",
+    "transcript",
+    "turn_complete",
+    "vad"
+   ]
+  },
+  {
+   "heard": "Order 4522K bees bag basmati aur 10 tin sunflower tel Nashik bhejo.",
+   "reply": "'basmati aur 10 tin sunflower tel' mein product clear nahi hai. Kya aap Basmati Rice aur Sunflower Oil confirm kar sakte hain? Quantity kitni rakhni hai dono ki?",
+   "tools": [
+    {
+     "tool": "create_shipment",
+     "result": {
+      "ok": false,
+      "status": "needs_clarification",
+      "question": "'basmati aur 10 tin sunflower tel' could be several products. Ask which one.",
+      "candidates": [
+       {
+        "sku": "OIL-SUN-15",
+        "name": "Sunflower Oil 15 L tin",
+        "unit": "tin"
+       },
+       {
+        "sku": "RICE-BAS-25",
+        "name": "Basmati Rice 25 kg bag",
+        "unit": "bag"
+       },
+       {
+        "sku": "OIL-MUS-15",
+        "name": "Mustard Oil 15 L tin",
+        "unit": "tin"
+       }
+      ]
+     }
+    }
+   ],
+   "events": [
+    "latency",
+    "tool_call",
+    "tool_result",
+    "transcript",
+    "usage",
+    "vad"
+   ]
+  },
+  {
+   "heard": "Ah, bello.",
+   "reply": "Haan, bheja ja sakta hai, par mujhe product aur quantity clear bata do. Kya '20 bag Basmati aur '10 tin Sunflower Oil' bhejna hai Nashik?",
+   "tools": [],
+   "events": [
+    "latency",
+    "transcript",
+    "turn_complete",
+    "usage",
+    "vad"
+   ]
+  },
+  {
+   "heard": "क्या क्रेटा स्टॉक कीती आहे?",
+   "reply": "Sakhar cha stock check kela, aata 40 bags available aahet. Main warehouse madhe aahet saglya.",
+   "tools": [
+    {
+     "tool": "check_stock",
+     "result": {
+      "ok": true,
+      "product": {
+       "sku": "SUGAR-50",
+       "name": "Sugar 50 kg bag",
+       "unit": "bag"
+      },
+      "locations": [
+       {
+        "location": "MAIN",
+        "on_hand": 40,
+        "reserved": 0,
+        "available": 40
+       }
+      ],
+      "available_total": 40
+     }
+    }
+   ],
+   "events": [
+    "latency",
+    "tool_call",
+    "tool_result",
+    "transcript",
+    "turn_complete",
+    "vad"
+   ]
+  },
+  {
+   "heard": "free traders कडून ₹3,000 दराने",
+   "reply": "",
+   "tools": [
+    {
+     "tool": "receive_stock",
+     "result": {
+      "ok": false,
+      "status": "error",
+      "error": "Invalid arguments",
+      "details": [
+       {
+        "type": "greater_than",
+        "loc": [
+         "quantity"
+        ],
+        "msg": "Input should be greater than 0",
+        "input": 0,
+        "ctx": {
+         "gt": 0
+        }
+       }
+      ]
+     }
+    }
+   ],
+   "events": [
+    "interrupted",
+    "tool_call",
+    "tool_result",
+    "transcript",
+    "turn_complete",
+    "usage",
+    "vad"
+   ]
+  },
+  {
+   "heard": "Aaj ka poora summary detail mein batao, sab kuch",
+   "reply": "Aaj ek shipment dispatch hua hai jiski keemat",
+   "tools": [
+    {
+     "tool": "get_today_summary",
+     "result": {
+      "ok": true,
+      "shipments_dispatched": 1,
+      "dispatched_value": "Rs 21,600",
+      "collected": "Rs 0",
+      "stopped_by_rules": 1,
+      "approvals_waiting": 0,
+      "packed_not_dispatched": 0,
+      "low_stock_items": 2,
+      "stock_value_at_cost": "Rs 15,61,402"
+     }
+    }
+   ],
+   "events": [
+    "latency",
+    "tool_call",
+    "tool_result",
+    "transcript"
+   ]
+  },
+  {
+   "heard": "क्या? क्या? क्या? Sidh Art का प्रॉफिट बताओ।",
+   "reply": " 21,600 rupees hai, aur koi payment nahi mila. Do items low stock mein hain, aur hamare pass total stock ki value 15,61,402 rupees hai. Ek shipment rules ki wajahAaj ka",
+   "tools": [
+    {
+     "tool": "get_profit",
+     "result": {
+      "ok": true,
+      "period": "today",
+      "from": "2026-12-04T18:30:00+00:00",
+      "sales": "21600.00",
+      "cost_of_goods": "17505.00",
+      "gross_profit": "4095.00",
+      "gross_margin_pct": 19.0,
+      "expenses": "0",
+      "net_profit": "4095.00",
+      "net_margin_pct": 19.0,
+      "stock_bought": "0",
+      "by_product": [
+       {
+        "name": "Glucose Biscuits (carton of 48)",
+        "unit": "carton",
+        "quantity": 45,
+        "revenue": "21600.00",
+        "profit": "4095.00",
+        "margin_pct": 19.0
+       }
+      ]
+     }
+    }
+   ],
+   "events": [
+    "interrupted",
+    "tool_call",
+    "tool_result",
+    "transcript",
+    "turn_complete",
+    "usage",
+    "vad"
+   ]
+  }
+ ]
+}

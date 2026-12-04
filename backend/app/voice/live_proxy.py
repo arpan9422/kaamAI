@@ -37,12 +37,20 @@ PROMPT_FILE = Path(__file__).resolve().parent.parent / "agent" / "system_prompt.
 MIC_MIME = "audio/pcm;rate=16000"
 
 
+LANGUAGE_NAMES = {"marathi": "Marathi", "hindi": "Hindi", "english": "English", "hinglish": "Hinglish (Hindi-English mix)"}
+
+
+def language_name(employee: Employee | None) -> str:
+    return LANGUAGE_NAMES.get((employee.preferred_language if employee else "") or "", "Hinglish (Hindi-English mix)")
+
+
 def live_config(employee: Employee | None, briefing: str | None = None,
                 handle: str | None = None) -> types.LiveConnectConfig:
     s = get_settings()
     # Read per session so prompt edits apply to the next conversation without a restart.
     prompt = PROMPT_FILE.read_text(encoding="utf-8").format(employee_name=employee.name if employee else "a warehouse employee",
-                           employee_role=employee.role if employee else "employee")
+                           employee_role=employee.role if employee else "employee",
+                           employee_language=language_name(employee))
     if briefing:
         prompt += "\n\n" + briefing
     return types.LiveConnectConfig(
@@ -57,6 +65,8 @@ def live_config(employee: Employee | None, briefing: str | None = None,
         output_audio_transcription=types.AudioTranscriptionConfig(),
         context_window_compression=types.ContextWindowCompressionConfig(sliding_window=types.SlidingWindow()),
         realtime_input_config=types.RealtimeInputConfig(automatic_activity_detection=types.AutomaticActivityDetection(
+            start_of_speech_sensitivity=(getattr(types.StartSensitivity, f"START_SENSITIVITY_{s.voice_start_sensitivity.upper()}")
+                                         if s.voice_start_sensitivity else None),
             end_of_speech_sensitivity=types.EndSensitivity.END_SENSITIVITY_HIGH,
             silence_duration_ms=s.voice_silence_ms,
         )),
@@ -83,6 +93,21 @@ class Conversation:
         self.tools: list[tuple[str, str, dict, dict]] = []
         self.user_recorded = False
         self.handle: str | None = None
+        # Tokens Gemini billed for the current reply, by modality (for cost per shipment).
+        self.usage: dict[str, int] = {}
+
+    def add_usage(self, um) -> None:
+        def add(key: str, n: int | None) -> None:
+            if n:
+                self.usage[key] = self.usage.get(key, 0) + n
+        for side, details in (("in", um.prompt_tokens_details), ("out", um.response_tokens_details)):
+            for d in details or []:
+                add(f"{side}_{str(d.modality).split('.')[-1].lower()}", d.token_count)
+        add("in_total", um.prompt_token_count)
+        add("out_total", um.response_token_count)
+        add("thoughts", um.thoughts_token_count)
+        add("tool_prompt", um.tool_use_prompt_token_count)
+        add("cached", um.cached_content_token_count)
 
     def take_turn(self) -> dict:
         """What to record for the turn that just finished, then start a fresh one."""
@@ -115,17 +140,19 @@ class Conversation:
         return None
 
     def turn_stats(self) -> dict:
-        stats = {"audio_chunks": self.audio_chunks, "input_transcript_chunks": self.transcript_chunks}
+        stats = {"audio_chunks": self.audio_chunks, "input_transcript_chunks": self.transcript_chunks,
+                 "usage": self.usage}
+        self.usage = {}
         if self.first_audio_at and self.last_input_at and self.first_audio_at > self.last_input_at:
             stats["first_audio_ms"] = round((self.first_audio_at - self.last_input_at) * 1000)
         self.first_audio_at, self.audio_chunks, self.transcript_chunks = None, 0, 0
         return stats
 
 
-async def _safe(coro, what: str, default=None):
-    """Memory helps the agent but must never stop a conversation."""
+async def _safe(coro, what: str, default=None, timeout: float = 4.0):
+    """Memory helps the agent but must never stop (or stall) a conversation."""
     try:
-        return await coro
+        return await asyncio.wait_for(coro, timeout)
     except Exception:  # noqa: BLE001
         log.warning("memory: %s failed", what, exc_info=True)
         return default
@@ -177,7 +204,7 @@ async def voice_session(ws: WebSocket, employee_id: int | None, greet: bool = Tr
     def record(turn: dict) -> None:
         if not use_memory or not (turn["user"] or turn["agent"] or turn["tools"] or turn["handle"]):
             return
-        task = asyncio.create_task(_safe(memory.record_turn(employee_id, session_id, **turn), "record turn"))
+        task = asyncio.create_task(_safe(memory.record_turn(employee_id, session_id, **turn), "record turn", timeout=20))
         background.add(task)
         task.add_done_callback(background.discard)
 
@@ -248,6 +275,21 @@ async def voice_session(ws: WebSocket, employee_id: int | None, greet: bool = Tr
                             convo.tools.append((fc.id or uuid.uuid4().hex[:12], fc.name, dict(fc.args or {}), result))
                             responses.append(types.FunctionResponse(id=fc.id, name=fc.name, response=result))
                         await live.send_tool_response(function_responses=responses)
+                    # Gemini heard the worker start/stop talking. The browser uses "start" to cut
+                    # its own playback at once (barge-in), even for reply audio already queued.
+                    va = msg.voice_activity
+                    if va and va.voice_activity_type:
+                        kind = str(va.voice_activity_type).split(".")[-1]
+                        await emit({"type": "vad", "state": "start" if kind.endswith("START") else "end"})
+                    sig = msg.voice_activity_detection_signal
+                    if sig and sig.vad_signal_type:
+                        kind = str(sig.vad_signal_type).split(".")[-1]
+                        await emit({"type": "vad", "state": "start" if kind.endswith("SOS") else "end"})
+                    if msg.usage_metadata:
+                        convo.add_usage(msg.usage_metadata)
+                        # Billing data (tokens by modality) for cost tracking.
+                        await emit({"type": "usage", **convo.usage})
+                        convo.usage = {}
                     update = msg.session_resumption_update
                     if update and update.resumable and update.new_handle:
                         convo.handle = update.new_handle
@@ -262,7 +304,7 @@ async def voice_session(ws: WebSocket, employee_id: int | None, greet: bool = Tr
                                                 "if a draft was waiting for a yes, ask for it in one short sentence.)")
         elif greet:  # skipped when the session was opened to answer a typed question
             name = employee.name.split()[0] if employee else ""
-            await live.send_realtime_input(text=f"(Session started. Greet {name} in one short Hinglish sentence; "
+            await live.send_realtime_input(text=f"(Session started. Greet {name} in one short sentence in {language_name(employee)}; "
                                                 "if the context says an approval came through, mention it.)")
 
         tasks = [asyncio.create_task(upstream()), asyncio.create_task(downstream())]
@@ -278,10 +320,16 @@ async def voice_session(ws: WebSocket, employee_id: int | None, greet: bool = Tr
         for attempt in ([handle, None] if handle else [None]):
             started = False
             try:
-                async with client.aio.live.connect(model=settings.gemini_live_model,
-                                                   config=live_config(employee, brief, attempt)) as live:
+                connecting = client.aio.live.connect(model=settings.gemini_live_model,
+                                                     config=live_config(employee, brief, attempt))
+                # A Gemini connect that hangs must fail visibly (the browser then retries).
+                live = await asyncio.wait_for(connecting.__aenter__(), timeout=20)
+                try:
                     started = True
                     await converse(live, resumed=attempt is not None)
+                finally:
+                    with contextlib.suppress(Exception):
+                        await asyncio.wait_for(connecting.__aexit__(None, None, None), timeout=5)
                 break
             except WebSocketDisconnect:
                 raise

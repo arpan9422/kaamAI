@@ -1,0 +1,329 @@
+{
+ "snr": 5.0,
+ "beats": [
+  {
+   "name": "1. Dispatch with correction (40 -> 45)",
+   "ok": true,
+   "detail": "Dispatch 45 carton Glucose Biscuits (carton of 48) for order 4521 (Sharma Traders) to Pune. Value Rs 21,600.",
+   "audio_ms": 2228,
+   "usage": {}
+  },
+  {
+   "name": "2. 'Haan, dispatch kar do' saves it",
+   "ok": false,
+   "detail": "not committed",
+   "audio_ms": null,
+   "usage": {}
+  },
+  {
+   "name": "3. Repeat is blocked as a duplicate",
+   "ok": false,
+   "detail": "[]",
+   "audio_ms": 1057,
+   "usage": {}
+  },
+  {
+   "name": "4. Rs 61,500 dispatch flagged for approval",
+   "ok": true,
+   "detail": "Value Rs 61,500 is above the Rs 50,000 limit.",
+   "audio_ms": 2660,
+   "usage": {
+    "in_text": 14370,
+    "in_audio": 2757,
+    "in_total": 21087,
+    "out_total": 360,
+    "out_audio": 291
+   }
+  },
+  {
+   "name": "5. Yes sends it to the manager",
+   "ok": false,
+   "detail": "not sent",
+   "audio_ms": 2043,
+   "usage": {
+    "in_text": 10064,
+    "in_audio": 2388,
+    "out_audio": 234,
+    "in_total": 15300,
+    "out_total": 248
+   }
+  },
+  {
+   "name": "6. Manager approves; floor phone says so",
+   "ok": false,
+   "detail": "",
+   "audio_ms": null,
+   "usage": {}
+  },
+  {
+   "name": "7. Marathi stock question",
+   "ok": true,
+   "detail": "40 bags",
+   "audio_ms": 2554,
+   "usage": {}
+  },
+  {
+   "name": "8. Marathi goods-in, costlier than last time",
+   "ok": false,
+   "detail": "[]",
+   "audio_ms": 1209,
+   "usage": {}
+  },
+  {
+   "name": "9. Manager barges in; reply stops, answers profit",
+   "ok": true,
+   "detail": "reply stopped 285 ms after Anil started talking; get_profit called=True",
+   "audio_ms": 2210,
+   "usage": {
+    "in_text": 8833,
+    "in_audio": 402,
+    "out_audio": 266,
+    "in_total": 11625,
+    "out_total": 274
+   }
+  }
+ ],
+ "shipment_usage": {
+  "in_text": 9145,
+  "in_audio": 700,
+  "out_audio": 182,
+  "in_total": 12245,
+  "out_total": 222
+ },
+ "traces": [
+  {
+   "heard": "Order 4521K 40 cartons Pune dispatch karna hai. Nahi nahi 45 cartons.",
+   "reply": "Theek hai, order 4521 ke liye 45 carton Glucose Biscuits Pune dispatch karun? Bataiye, kar doon?",
+   "tools": [
+    {
+     "tool": "create_shipment",
+     "result": {
+      "ok": true,
+      "status": "needs_confirmation",
+      "pending_action_id": 1,
+      "read_back": "Dispatch 45 carton Glucose Biscuits (carton of 48) for order 4521 (Sharma Traders) to Pune. Value Rs 21,600.",
+      "instruction": "Nothing is saved yet. Read this back to the employee in their language and ask them to confirm. Call confirm_action only after they clearly say yes."
+     }
+    }
+   ],
+   "events": [
+    "latency",
+    "pending_action",
+    "tool_call",
+    "tool_result",
+    "transcript",
+    "turn_complete",
+    "vad"
+   ]
+  },
+  {
+   "heard": "",
+   "reply": "",
+   "tools": [],
+   "events": [
+    "usage"
+   ]
+  },
+  {
+   "heard": "Order 4521K 45 cartons Pune bhejo.",
+   "reply": "Haan, wahi toh pucha! Order 4521 ke liye 45 carton Glucose Biscuits Pune dispatch karun? Bataiye, haan?",
+   "tools": [],
+   "events": [
+    "latency",
+    "transcript",
+    "turn_complete",
+    "vad"
+   ]
+  },
+  {
+   "heard": "522k20 बैग बासमती और 10 टिन सनफ्लावर तेल नासिक भेजें।",
+   "reply": "Aur order 4522 ke liye 20 bag Basmati Chawal aur 10 tin Sunflower tel Nashik bhejo, jiski keemat Rs 61,500 hai. Yeh manager approval ke liye jayega. Bhejun?",
+   "tools": [
+    {
+     "tool": "get_shipment",
+     "result": {
+      "ok": false,
+      "status": "not_found",
+      "error": "No matching shipment."
+     }
+    },
+    {
+     "tool": "create_shipment",
+     "result": {
+      "ok": true,
+      "status": "needs_confirmation",
+      "pending_action_id": 2,
+      "read_back": "Dispatch 20 bag Basmati Rice 25 kg bag, 10 tin Sunflower Oil 15 L tin for order 4522 (Patil Kirana Stores) to Nashik. Value Rs 61,500.",
+      "instruction": "Nothing is saved yet. Read this back to the employee in their language and ask them to confirm. Call confirm_action only after they clearly say yes. Also tell them this needs manager approval, so after their yes it will be sent to the manager rather than done immediately.",
+      "needs_manager_approval": "Value Rs 61,500 is above the Rs 50,000 limit."
+     }
+    }
+   ],
+   "events": [
+    "interrupted",
+    "latency",
+    "pending_action",
+    "tool_call",
+    "tool_result",
+    "transcript",
+    "turn_complete",
+    "usage",
+    "vad"
+   ]
+  },
+  {
+   "heard": "Ja, ist es.मैनेजर को भेज दो।",
+   "reply": "Ramesh, mujhe clarify karo. Kya main order 4522 ke liye 20 bag Basmati Chawal aur 10 tin tel Nashik bhejne ka draft approval ke liye bhejun? Bataiye. AurRamesh, main ise manager ke paas bhej toh doon, par usse pehle clearly 'haan' bolo taaki main confirm kar sakoon. Order 4522 ke liye 20 bag Basmati Chawal aur 10 tin Sunflower tel Nashik bhejne ka draft manager ko bhejun? Btao.",
+   "tools": [
+    {
+     "tool": "confirm_action",
+     "result": {
+      "ok": false,
+      "status": "blocked",
+      "reason": "no_spoken_yes",
+      "error": "The employee's last words ('Ja, ist es.') were not a clear yes. Ask them to confirm again, or cancel.",
+      "read_back": [
+       "Dispatch 20 bag Basmati Rice 25 kg bag, 10 tin Sunflower Oil 15 L tin for order 4522 (Patil Kirana Stores) to Nashik. Value Rs 61,500."
+      ]
+     }
+    },
+    {
+     "tool": "confirm_action",
+     "result": {
+      "ok": false,
+      "status": "blocked",
+      "error": "Action 1 is already superseded.",
+      "result": null
+     }
+    },
+    {
+     "tool": "confirm_action",
+     "result": {
+      "ok": false,
+      "status": "blocked",
+      "reason": "no_spoken_yes",
+      "error": "The employee's last words ('मैनेजर को भेज दो।') were not a clear yes. Ask them to confirm again, or cancel.",
+      "read_back": [
+       "Dispatch 20 bag Basmati Rice 25 kg bag, 10 tin Sunflower Oil 15 L tin for order 4522 (Patil Kirana Stores) to Nashik. Value Rs 61,500."
+      ]
+     }
+    }
+   ],
+   "events": [
+    "interrupted",
+    "latency",
+    "tool_call",
+    "tool_result",
+    "transcript",
+    "turn_complete",
+    "usage",
+    "vad"
+   ]
+  },
+  {
+   "heard": "Sacritza stock kiti aahe?",
+   "reply": "Sakhar cha stock 40 bags aahe, ani saglya Main Warehouse madhe aahet. Kaam aahe ka kai tyacha?",
+   "tools": [
+    {
+     "tool": "check_stock",
+     "result": {
+      "ok": true,
+      "product": {
+       "sku": "SUGAR-50",
+       "name": "Sugar 50 kg bag",
+       "unit": "bag"
+      },
+      "locations": [
+       {
+        "location": "MAIN",
+        "on_hand": 40,
+        "reserved": 0,
+        "available": 40
+       }
+      ],
+      "available_total": 40
+     }
+    }
+   ],
+   "events": [
+    "latency",
+    "tool_call",
+    "tool_result",
+    "transcript",
+    "turn_complete",
+    "vad"
+   ]
+  },
+  {
+   "heard": "₹3,000 दराने",
+   "reply": "Konti goshta ₹3000 darane aali? Aamhi sakhar badal bolat hoto. Krupya mala purn saanga.",
+   "tools": [],
+   "events": [
+    "latency",
+    "transcript",
+    "turn_complete",
+    "usage",
+    "vad"
+   ]
+  },
+  {
+   "heard": "Aaj ka poora summary detail mein batao, sab kuch",
+   "reply": "Aaj ka summary yeh hai: Aaj koi dispatch nahi hua hai aur na hi koi payment mila hai. Teen updates rules ki vajah se ruke",
+   "tools": [
+    {
+     "tool": "get_today_summary",
+     "result": {
+      "ok": true,
+      "shipments_dispatched": 0,
+      "dispatched_value": "Rs 0",
+      "collected": "Rs 0",
+      "stopped_by_rules": 3,
+      "approvals_waiting": 0,
+      "packed_not_dispatched": 0,
+      "low_stock_items": 2,
+      "stock_value_at_cost": "Rs 15,78,908"
+     }
+    }
+   ],
+   "events": [
+    "latency",
+    "tool_call",
+    "tool_result",
+    "transcript"
+   ]
+  },
+  {
+   "heard": "बस-बस, सिर्फ आज का प्रॉफिट बताओ।",
+   "reply": " hue hain. Do items low stock mein hain, aur hamare paas totalAaj ka gross profit zero hai, sales aur cost of goods bhi zero hui hai. Kya aur kuch jaanna hai?",
+   "tools": [
+    {
+     "tool": "get_profit",
+     "result": {
+      "ok": true,
+      "period": "today",
+      "from": "2026-12-04T18:30:00+00:00",
+      "sales": "0",
+      "cost_of_goods": "0",
+      "gross_profit": "0",
+      "gross_margin_pct": null,
+      "expenses": "0",
+      "net_profit": "0",
+      "net_margin_pct": null,
+      "stock_bought": "0",
+      "by_product": []
+     }
+    }
+   ],
+   "events": [
+    "interrupted",
+    "latency",
+    "tool_call",
+    "tool_result",
+    "transcript",
+    "turn_complete",
+    "usage",
+    "vad"
+   ]
+  }
+ ]
+}

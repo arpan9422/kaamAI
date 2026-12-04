@@ -1,0 +1,97 @@
+{
+ "snr": 5,
+ "beats": [
+  {
+   "name": "1. Dispatch with correction (40 -> 45)",
+   "ok": true,
+   "detail": "Dispatch 45 carton Glucose Biscuits (carton of 48) for order 4521 (Sharma Traders) to Pune. Value Rs 21,600.",
+   "audio_ms": 1967,
+   "usage": {}
+  },
+  {
+   "name": "2. 'Haan, kar do' saves it",
+   "ok": false,
+   "detail": "not committed",
+   "audio_ms": null,
+   "usage": {}
+  },
+  {
+   "name": "3. Repeat is blocked as a duplicate",
+   "ok": false,
+   "detail": "[]",
+   "audio_ms": 1326,
+   "usage": {}
+  },
+  {
+   "name": "4. Rs 61,500 dispatch flagged for approval",
+   "ok": false,
+   "detail": "[{'ok': False, 'status': 'needs_clarification', 'question': \"'tel tin' could be several products. Ask which one.\", 'candidates': [{'sku': 'O",
+   "audio_ms": null,
+   "usage": {
+    "in_text": 4416,
+    "in_audio": 897,
+    "in_total": 6603,
+    "out_total": 48
+   }
+  },
+  {
+   "name": "5. Yes sends it to the manager",
+   "ok": false,
+   "detail": "not sent",
+   "audio_ms": 1963,
+   "usage": {
+    "in_text": 8891,
+    "in_audio": 1838,
+    "out_audio": 188,
+    "in_total": 13353,
+    "out_total": 235
+   }
+  },
+  {
+   "name": "6. Manager approves; floor phone says so",
+   "ok": false,
+   "detail": "",
+   "audio_ms": null,
+   "usage": {}
+  },
+  {
+   "name": "7. Marathi stock question",
+   "ok": true,
+   "detail": "40 bags",
+   "audio_ms": null,
+   "usage": {
+    "in_text": 8111,
+    "in_audio": 540,
+    "in_total": 11054,
+    "out_total": 13
+   }
+  },
+  {
+   "name": "8. Marathi goods-in, costlier than last time",
+   "ok": true,
+   "detail": "Add 20 bag Toor Dal 25 kg bag to stock from Shri Traders at Rs 3,000 per bag, total Rs 60,000. That is 11% costlier than last time (Rs 2,706 from Shree Traders,",
+   "audio_ms": 2356,
+   "usage": {}
+  },
+  {
+   "name": "9. Manager barges in; reply stops, answers profit",
+   "ok": false,
+   "detail": "reply stopped None ms after Anil started talking; get_profit called=False",
+   "audio_ms": 1575,
+   "usage": {
+    "in_text": 8421,
+    "in_audio": 402,
+    "out_audio": 230,
+    "in_total": 11417,
+    "out_total": 244
+   }
+  }
+ ],
+ "shipment_usage": {
+  "in_text": 8528,
+  "in_audio": 702,
+  "out_audio": 148,
+  "in_total": 11626,
+  "out_total": 180
+ }
+}

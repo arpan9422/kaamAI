@@ -16,6 +16,9 @@ class Settings(BaseSettings):
     gemini_live_thinking: str = "minimal"     # minimal | low | medium | high | "" (model default)
     # Hands-free: how long a pause ends the employee's turn. Hold-to-talk ends it on release.
     voice_silence_ms: int = 600
+    # How readily Gemini decides the worker started talking: "high" (default) catches soft
+    # speech; "low" ignores more background noise on a loud dock. "" = model default.
+    voice_start_sensitivity: str = ""
     # A dropped voice connection reconnects into the same conversation within this many minutes.
     live_resume_minutes: int = 30
     # Keep conversation memory (LangGraph checkpoints in Postgres) and brief the agent from it.
@@ -42,12 +45,17 @@ class Settings(BaseSettings):
 
     cors_origins: str = "http://localhost:5173"
 
-    # Sign-in. "simple" = login ID + PIN; "firebase" = Firebase Auth email/password.
+    # Sign-in. "simple" = login ID + PIN; "firebase" = Firebase Auth (email/password, Google);
+    # "both" = either (Firebase accounts plus PINs for shared floor phones).
     auth_mode: str = "simple"
     # Signs simple-mode tokens. Set a long random value in .env / Secret Manager.
     auth_secret: str = "dev-only-change-me"
     token_hours: int = 12  # one shift
     firebase_project_id: str = ""
+    # Firebase web app config, handed to the browser at runtime (public values, not secrets).
+    firebase_api_key: str = ""
+    firebase_auth_domain: str = ""
+    firebase_app_id: str = ""
 
 
 @lru_cache

@@ -2,12 +2,13 @@
 
 import asyncio
 import json
+from datetime import UTC, datetime
 
 from typing import Annotated
 
-from fastapi import APIRouter, Depends, HTTPException, Request, UploadFile
+from fastapi import APIRouter, Depends, Header, HTTPException, Request, UploadFile
 from fastapi.responses import FileResponse, StreamingResponse
-from pydantic import BaseModel
+from pydantic import BaseModel, Field
 from sqlalchemy import func, select
 
 from app import approvals, bills, events, knowledge
@@ -16,7 +17,7 @@ from app.db import SessionLocal
 from app.models import (ApprovalTask, Attachment, AuditEvent, Delivery, Document, Employee, Inventory, LedgerEntry,
                         PendingAction, Product, Purchase, SalesOrder, Shipment, ShipmentItem)
 from app.pnl import period_start, profit_and_loss, signed_total, stock_value
-from app.auth import User, current_user, login_with_pin, manager_only
+from app.auth import User, current_user, employee_for, firebase_identity, login_with_pin, manager_only
 from app.config import get_settings
 from app.rules.engine import outstanding, payable
 from app.tools.inventory import product_brief
@@ -307,12 +308,17 @@ class LoginIn(BaseModel):
 
 @open_router.get("/auth/config")
 async def auth_config() -> dict:
-    return {"mode": get_settings().auth_mode}
+    s = get_settings()
+    out: dict = {"mode": s.auth_mode}
+    if s.auth_mode in ("firebase", "both"):
+        out["firebase"] = {"apiKey": s.firebase_api_key, "authDomain": s.firebase_auth_domain,
+                           "projectId": s.firebase_project_id, "appId": s.firebase_app_id}
+    return out
 
 
 @open_router.post("/auth/login")
 async def login(body: LoginIn) -> dict:
-    if get_settings().auth_mode != "simple":
+    if get_settings().auth_mode not in ("simple", "both"):
         raise HTTPException(400, "Sign in with Firebase on this server.")
     user, token = await login_with_pin(body.login_id, body.pin)
     return {"token": token, "user": {"id": user.id, "name": user.name, "role": user.role}}
@@ -321,3 +327,93 @@ async def login(body: LoginIn) -> dict:
 @open_router.get("/auth/me")
 async def me(user: Me) -> dict:
     return {"id": user.id, "name": user.name, "role": user.role}
+
+
+# ---------------------------------------------------------------- Firebase sign-up
+
+LANGUAGES = ("hinglish", "hindi", "marathi", "english")
+
+
+def _firebase_on() -> None:
+    if get_settings().auth_mode not in ("firebase", "both"):
+        raise HTTPException(400, "Firebase sign-in is off on this server.")
+
+
+def _bearer(authorization: str | None) -> str | None:
+    return authorization[7:] if authorization and authorization.lower().startswith("bearer ") else None
+
+
+@open_router.get("/auth/account")
+async def firebase_account(authorization: str | None = Header(None)) -> dict:
+    """Where a Firebase sign-in stands: no KaamAI account yet, waiting, rejected or active."""
+    _firebase_on()
+    who = await firebase_identity(_bearer(authorization))
+    async with SessionLocal() as db, db.begin():
+        e = await employee_for(who, db)
+        if e is None:
+            return {"state": "none", "email": who.email, "name": who.name}
+        state = e.signup_status or ("active" if e.active else "disabled")
+        return {"state": state, "email": who.email, "name": e.name}
+
+
+class SignupIn(BaseModel):
+    name: str = Field(min_length=2, max_length=120)
+    language: str = "hinglish"
+
+
+@open_router.post("/auth/signup")
+async def firebase_signup(body: SignupIn, authorization: str | None = Header(None)) -> dict:
+    """A new floor worker asks to join. The account waits until a manager approves it."""
+    _firebase_on()
+    who = await firebase_identity(_bearer(authorization))
+    if not who.email:
+        raise HTTPException(400, "This sign-in has no email address. Use email or Google.")
+    lang = body.language if body.language in LANGUAGES else "hinglish"
+    async with SessionLocal() as db, db.begin():
+        e = await employee_for(who, db)
+        if e is not None:
+            if e.signup_status == "rejected":
+                raise HTTPException(403, "A manager turned down this sign-up. Ask them to add you.")
+            return {"state": e.signup_status or "active"}
+        e = Employee(name=body.name.strip(), role="employee", preferred_language=lang, email=who.email,
+                     firebase_uid=who.uid, active=False, signup_status="pending",
+                     signed_up_at=datetime.now(UTC), permissions=[])
+        db.add(e)
+        await db.flush()
+        new = {"id": e.id, "name": e.name, "email": e.email, "language": lang}
+    events.publish({"type": "signup", "employee": new})
+    return {"state": "pending"}
+
+
+@router.get("/signups")
+async def signups(_: Manager) -> list[dict]:
+    async with SessionLocal() as db:
+        rows = (await db.scalars(select(Employee).where(Employee.signup_status == "pending")
+                                 .order_by(Employee.signed_up_at))).all()
+        return [{"id": e.id, "name": e.name, "email": e.email, "language": e.preferred_language,
+                 "at": e.signed_up_at} for e in rows]
+
+
+class SignupDecisionIn(BaseModel):
+    approve: bool
+    role: str = "employee"
+
+
+@router.post("/signups/{employee_id}")
+async def decide_signup(employee_id: int, body: SignupDecisionIn, user: Manager) -> dict:
+    if body.role not in ("employee", "manager"):
+        raise HTTPException(400, "Role must be employee or manager.")
+    async with SessionLocal() as db, db.begin():
+        e = await db.get(Employee, employee_id)
+        if e is None or e.signup_status != "pending":
+            raise HTTPException(404, "No sign-up is waiting with that id.")
+        e.signup_status = None if body.approve else "rejected"
+        e.active = body.approve
+        if body.approve:
+            e.role = body.role
+            e.permissions = ["approve", "undo"] if body.role == "manager" else []
+        db.add(AuditEvent(session_id="desk", actor_id=user.id, tool="decide_signup",
+                          input={"employee_id": employee_id, "approve": body.approve, "role": body.role},
+                          result={"name": e.name, "email": e.email}, status="ok"))
+    events.publish({"type": "signup_decided", "employee_id": employee_id, "approved": body.approve})
+    return {"ok": True, "approved": body.approve}

@@ -1,0 +1,57 @@
+case,language,kind,noise,mode,correct,outcome,heard,heard_ms,tool_ms,tool_exec_ms,first_audio_ms,done_ms,in_tokens,out_tokens
+hinglish_dispatch,Hinglish,dispatch,quiet,hands-free,1,needs_confirmation,Order 4521 ke 40 cartons Pune dispatch karo.,1408,1412,124.7,2311,8418,11432,184
+hindi_dispatch,Hindi,dispatch,quiet,hands-free,1,needs_confirmation,ऑर्डर 4521 के 40 कार्टन पुणे भेज दो।,1114,1117,86.7,2051,9515,11436,218
+marathi_dispatch,Marathi,dispatch,quiet,hands-free,1,needs_confirmation,ऑर्डर 4521 ते 40 कार्टन पुण्याला पाठवा,1031,1035,81.8,1893,8038,11432,186
+english_dispatch,English,dispatch,quiet,hands-free,0,no tool call,Dispatch forty cartons of order 4521 to Pune.,1115,,,1775,6682,5650,129
+hindi_stock,Hindi,stock,quiet,hands-free,1,found RICE-BAS-25,चावल का स्टॉक कितना बचा है?,1591,1616,88.6,2528,9705,11288,196
+marathi_stock,Marathi,stock,quiet,hands-free,1,found SUGAR-50,Sacreta स्टॉक किती आहे?,1168,1171,61.6,2149,7786,11254,160
+hinglish_payment,Hinglish,payment,quiet,hands-free,1,ok,"Sharma Traders से ₹5,000 कैश पेमेंट आया है।",1200,1204,102.8,2081,5915,11391,127
+marathi_payment,Marathi,payment,quiet,hands-free,1,ok,पाटील किराणा कडून दहा हजार रुपये रोख मिळाले।,1608,1612,54.2,2882,7747,11385,153
+hinglish_dispatch,Hinglish,dispatch,20 dB,hands-free,1,needs_confirmation,Order 4521 ke 40 cartons Pune dispatch karo.,1228,1234,72.8,2044,6792,11432,160
+hindi_dispatch,Hindi,dispatch,20 dB,hands-free,1,needs_confirmation,ऑर्डर 4521 के 40 कार्टन पुणे भेज दो।,1215,1217,68.4,2296,7598,11392,170
+marathi_dispatch,Marathi,dispatch,20 dB,hands-free,1,needs_confirmation,ऑर्डर 45 21 ते 40 कार्टन पुण्याला पाठवा.,1020,1068,94.6,1896,7257,11406,171
+english_dispatch,English,dispatch,20 dB,hands-free,1,needs_confirmation,Dispatch forty cartons of order 4521 to Pune.,1506,1516,66.0,2308,8257,11442,189
+hindi_stock,Hindi,stock,20 dB,hands-free,1,found RICE-BAS-25,चावल का स्टॉक कितना बचा है?,1430,1437,27.2,2371,7381,11272,144
+marathi_stock,Marathi,stock,20 dB,hands-free,1,found SUGAR-50,Sacrita stock kiti aahe?,1084,1087,22.1,1830,8052,11217,173
+hinglish_payment,Hinglish,payment,20 dB,hands-free,1,ok,"Sharma Traders se Rs 5,000 cash payment aaya hai.",1202,1204,45.2,1976,6272,11358,138
+marathi_payment,Marathi,payment,20 dB,hands-free,1,ok,पाटील किराणा कडून दहा हजार रुपये रोख मिळाले,1611,1612,47.6,2421,7482,11376,161
+hinglish_dispatch,Hinglish,dispatch,10 dB,hands-free,1,needs_confirmation,Order 4521 ke 40 cartons Pune dispatch karo.,9393,9397,79.3,,,,
+hindi_dispatch,Hindi,dispatch,10 dB,hands-free,1,needs_confirmation,ऑर्डर 4521 के 40 कार्टन पुणे भेज दो।,1770,1994,76.3,3042,7815,11385,150
+marathi_dispatch,Marathi,dispatch,10 dB,hands-free,1,needs_confirmation,ऑर्डर 452140 कार्टन पुण्याला पाठवा।,1793,1833,97.9,6146,13744,11395,142
+english_dispatch,English,dispatch,10 dB,hands-free,1,needs_confirmation,Dispatch forty cartons of order 4521 to Pune.,5777,6630,89.0,10098,,,
+hindi_stock,Hindi,stock,10 dB,hands-free,1,found RICE-BAS-25,चावल का स्टॉक कितना बचा है?,2174,2476,25.9,4820,,,
+marathi_stock,Marathi,stock,10 dB,hands-free,1,found SUGAR-50,Sacrita stock kiti aahe?,3176,3181,30.3,5923,,,
+hinglish_payment,Hinglish,payment,10 dB,hands-free,1,ok,"Sharma Traders से ₹5,000 कैश पेमेंट आया है।",976,1114,61.1,2194,5576,11226,112
+marathi_payment,Marathi,payment,10 dB,hands-free,1,ok,पाटील किराणा कडून दहा हजार रुपये रोख मिळाले।,1302,1305,56.1,2122,6809,11263,151
+hinglish_dispatch,Hinglish,dispatch,5 dB,hands-free,1,needs_confirmation,Order 4521 ke 40 cartons Pune dispatch karo.,1085,1180,70.2,2524,9871,11358,229
+hindi_dispatch,Hindi,dispatch,5 dB,hands-free,1,needs_confirmation,Order 4521 ke 40 carton Pune bhej do.,1561,1567,70.1,2677,9194,11393,200
+marathi_dispatch,Marathi,dispatch,5 dB,hands-free,1,needs_confirmation,ऑर्डर 4521 ते 40 कार्टून कोण्याला पाठवा.,1116,1146,59.3,1962,9575,11437,233
+english_dispatch,English,dispatch,5 dB,hands-free,1,needs_confirmation,Dispatch forty cartons of order forty-five twenty-one to Pune.,1063,1067,71.6,1897,7914,11473,196
+hindi_stock,Hindi,stock,5 dB,hands-free,1,found RICE-BAS-25,Jawal ka stock kitna bacha hai?,1506,1509,27.7,2264,5782,11320,106
+marathi_stock,Marathi,stock,5 dB,hands-free,1,found SUGAR-50,Sakrita stock kiti aahe?,907,925,41.0,1761,6250,11232,126
+hinglish_payment,Hinglish,payment,5 dB,hands-free,1,ok,"Sharma Traders se Rs 5,000 cash payment aaya hai.",959,964,53.2,,1520,5609,26
+marathi_payment,Marathi,payment,5 dB,hands-free,1,ok,वकील किराणा कडून दहा हजार रुपये रोख मिळाले.,1258,1260,55.4,2172,7392,11361,165
+hinglish_dispatch,Hinglish,dispatch,0 dB,hands-free,0,heard order 521,521 ये 40 कार्टन पुणे डिस्पैच करो।,1172,1175,19.2,1991,8161,11281,197
+hindi_dispatch,Hindi,dispatch,0 dB,hands-free,1,not_found,ऑर्डर 45X के 40 कार्टन पुणे भेज दो।,1228,1233,54.6,2125,6814,11334,162
+marathi_dispatch,Marathi,dispatch,0 dB,hands-free,1,needs_confirmation,ऑर्डर 45 21 ते 40 कार्टून पुण्याला पाठवा.,1414,1418,83.5,2274,7447,11405,161
+english_dispatch,English,dispatch,0 dB,hands-free,1,blocked,Salty Kasen has dispatched 40 cartons of order 4521 to Pune.,-3622,2623,55.6,3458,11584,11470,253
+hindi_stock,Hindi,stock,0 dB,hands-free,1,found RICE-BAS-25,Chawal ka stock kitna bacha hai?,4119,4122,27.7,4876,10652,11358,159
+marathi_stock,Marathi,stock,0 dB,hands-free,0,found needs_clarification,सक्रिता स्टॉक किया है।,769,772,20.9,1644,8305,11272,184
+hinglish_payment,Hinglish,payment,0 dB,hands-free,1,ok,"Sharma Traders se Rs 5,000 cash payment aaya hai.",1248,1250,41.0,2104,7967,11390,178
+marathi_payment,Marathi,payment,0 dB,hands-free,1,ok,"Pattimkirana kadu Rs 10,000 roopay rog milale.",1000,1004,54.3,1758,6664,11384,155
+hinglish_dispatch,Hinglish,dispatch,5 dB,push-to-talk,1,needs_confirmation,Order 4521 के 40 कार्टंस पुणे dispatch करो।,707,1050,66.6,1851,8755,11455,209
+hindi_dispatch,Hindi,dispatch,5 dB,push-to-talk,1,needs_confirmation,ऑर्डर 4521 के 40 कार्टन पुणे भेज दो।,497,1220,62.4,2438,9402,11433,214
+marathi_dispatch,Marathi,dispatch,5 dB,push-to-talk,1,needs_confirmation,ऑर्डर 45 21 ते 40 कार्टन पुण्याला पाठवा।,518,1034,66.3,2348,9732,11455,212
+english_dispatch,English,dispatch,5 dB,push-to-talk,1,needs_confirmation,Dispatch 40 cartons of order 4521 to Pune.,484,934,63.9,1820,8117,11458,193
+hindi_stock,Hindi,stock,5 dB,push-to-talk,1,found RICE-BAS-25,चावल का स्टॉक कितना बचा है?,586,924,25.6,1765,7478,11276,157
+marathi_stock,Marathi,stock,5 dB,push-to-talk,1,found SUGAR-50,Sacritan stock kiti aahe?,657,861,25.7,1746,7288,11240,158
+hinglish_payment,Hinglish,payment,5 dB,push-to-talk,1,ok,"Sharma Traders से ₹5,000 कैश पेमेंट आया है।",657,959,60.9,2202,5881,11350,126
+marathi_payment,Marathi,payment,5 dB,push-to-talk,1,ok,पाटील किराणा कडून दहा हजार रुपये रोख मिळाले,506,1023,2173.3,4121,13257,11414,266
+hinglish_dispatch,Hinglish,dispatch,0 dB,push-to-talk,1,needs_confirmation,Order 4521 ke 40 cartons Pune dispatch kar do.,505,817,94.1,1743,6624,11417,162
+hindi_dispatch,Hindi,dispatch,0 dB,push-to-talk,0,heard order 4525,orden 45 25K 40 cartón pune bhej do,620,720,26.3,1569,9404,11374,227
+marathi_dispatch,Marathi,dispatch,0 dB,push-to-talk,1,needs_confirmation,बॉर्डर 45 21 ते 40 कार्टून पुण्याला पाठवा.,596,882,70.0,1914,6731,11451,146
+english_dispatch,English,dispatch,0 dB,push-to-talk,1,needs_confirmation,Dispatch 40 cartons of order 4521 to Pune.,489,840,68.0,1662,6390,11425,156
+hindi_stock,Hindi,stock,0 dB,push-to-talk,1,found RICE-BAS-25,चावल का स्टॉक कितना बचा है?,480,885,22.5,1779,5415,11270,107
+marathi_stock,Marathi,stock,0 dB,push-to-talk,0,service error (Gemini unavailable),,,,,,,,
+hinglish_payment,Hinglish,payment,0 dB,push-to-talk,1,ok,"Sharma Traders से ₹5,000 कैश पेमेंट आया है।",498,941,51.0,1813,5402,11346,120
+marathi_payment,Marathi,payment,0 dB,push-to-talk,1,ok,स्वप्नील किराणा कडून दहा हजार रुपये रोज मिळाले.,502,861,18.8,1666,7323,11297,176

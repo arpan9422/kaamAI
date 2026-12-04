@@ -46,6 +46,7 @@ export interface ToolEvent {
 }
 
 let seq = 0
+const IDLE_MS = 2 * 60 * 1000
 // Guards that just mean "ask again": the draft stays on screen.
 const CONFIRM_GUARDS = new Set(['not_read_back', 'no_spoken_yes'])
 const WRITE_TOOLS = new Set([
@@ -83,6 +84,8 @@ export function useVoice(employeeId: number | null) {
   const retries = useRef(0)
   const retryTimer = useRef<number | null>(null)
   const startRef = useRef<(resume?: unknown) => Promise<void>>(async () => undefined)
+  // Last time anyone spoke, typed or tapped: an idle open mic is still billed, so it closes itself.
+  const lastActivity = useRef(Date.now())
 
   const ws = useRef<WebSocket | null>(null)
   const mic = useRef<MicStream | null>(null)
@@ -182,6 +185,7 @@ export function useVoice(employeeId: number | null) {
           }
           break
         case 'transcript':
+          lastActivity.current = Date.now()
           addText(ev.role, ev.text)
           break
         case 'latency':
@@ -193,7 +197,13 @@ export function useVoice(employeeId: number | null) {
         case 'interrupted':
           speaker.current?.interrupt()
           break
+        case 'vad':
+          // The worker started talking over the reply: stop playing at once. Reply audio
+          // arrives faster than it plays, so 'interrupted' alone can come too late (or never).
+          if (ev.state === 'start') speaker.current?.interrupt()
+          break
         case 'tool_call':
+          lastActivity.current = Date.now()
           setTools((t) => [{ id: ++seq, tool: ev.tool, args: ev.args ?? {} }, ...t].slice(0, 30))
           break
         case 'tool_result':
@@ -268,6 +278,7 @@ export function useVoice(employeeId: number | null) {
   /** Hold-to-talk: start sending audio (and cut off the agent if it is speaking). */
   const pressStart = useCallback(() => {
     if (holdingRef.current) return
+    lastActivity.current = Date.now()
     holdingRef.current = true
     setHolding(true)
     speaker.current?.interrupt()
@@ -291,6 +302,7 @@ export function useVoice(employeeId: number | null) {
   /** Typed question: sends now if connected, otherwise connects first and sends when ready. */
   const ask = useCallback(
     (text: string) => {
+      lastActivity.current = Date.now()
       if (ws.current?.readyState === WebSocket.OPEN) {
         ws.current.send(JSON.stringify({ type: 'text', text }))
         return
@@ -324,6 +336,21 @@ export function useVoice(employeeId: number | null) {
   useEffect(() => setActions([]), [employeeId])
 
   useEffect(() => stop, [stop])
+
+  // Hands-free streams (and bills) every second the mic is open, even in silence. After
+  // two quiet minutes, end the session; one tap on the mic starts it again.
+  useEffect(() => {
+    if (status !== 'live') return
+    lastActivity.current = Date.now()
+    const timer = window.setInterval(() => {
+      if (modeRef.current !== 'hands-free' || holdingRef.current) return
+      if (Date.now() - lastActivity.current > IDLE_MS) {
+        stop()
+        setNotice('Mic turned off after 2 quiet minutes. Tap the mic to talk again.')
+      }
+    }, 5000)
+    return () => window.clearInterval(timer)
+  }, [status, stop])
 
   // Background tabs and sleeping phones delay timers: when the screen is back or the
   // network returns, retry a pending reconnect right away instead of waiting.

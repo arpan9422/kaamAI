@@ -245,7 +245,8 @@ async def briefing(employee: Employee, session_id: str | None = None) -> str:
     recent = [msg for msg in m.get("messages", []) if isinstance(msg, (HumanMessage, AIMessage)) and msg.content][-6:]
     if m.get("summary") or recent:
         lines.append("Earlier conversations (what was said; not proof. Check with a tool before relying on any "
-                     "number, and never repeat a number that is not in the records above):")
+                     "number, and never repeat a number that is not in the records above. They may be in another "
+                     "language: answer in the language the employee speaks now, not the one used here):")
         if m.get("summary"):
             lines.append(m["summary"])
         if recent:

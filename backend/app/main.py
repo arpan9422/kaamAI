@@ -26,7 +26,7 @@ async def lifespan(_: FastAPI):
 
 
 app = FastAPI(title="KaamAI", lifespan=lifespan)
-if get_settings().auth_mode == "simple" and get_settings().auth_secret == "dev-only-change-me":
+if get_settings().auth_mode in ("simple", "both") and get_settings().auth_secret == "dev-only-change-me":
     logging.getLogger("kaamai").warning("AUTH_SECRET is the development placeholder: set a long random value.")
 app.add_middleware(
     CORSMiddleware,

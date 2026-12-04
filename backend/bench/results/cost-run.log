@@ -1,0 +1,53 @@
+{
+ "prices_usd_per_1m": {
+  "in_text": 0.75,
+  "in_audio": 3.0,
+  "out_text": 4.5,
+  "out_audio": 12.0
+ },
+ "usd_inr": 85.0,
+ "bench": {
+  "file": "bench-20261205-0004.json",
+  "turns": 8,
+  "usd_per_turn_median": 0.011823375,
+  "input_tokens_per_turn_median": 11570.5,
+  "audio_in_tokens_median_handsfree": 612.0,
+  "audio_in_tokens_median_hold": null
+ },
+ "demo": {
+  "file": "demo-20261205-0008.json",
+  "dispatch_flow_usage": {
+   "in_text": 8528,
+   "in_audio": 702,
+   "out_audio": 148,
+   "in_total": 11626,
+   "out_total": 180
+  },
+  "dispatch_flow_usd": 0.012219
+ },
+ "per_shipment": {
+  "voice_usd": 0.03586575,
+  "voice_inr": 3.04858875,
+  "infra_usd": 0.029743589743589743,
+  "infra_inr": 2.528205128205128,
+  "total_inr": 5.5767938782051285
+ },
+ "monthly": {
+  "shipments": 3900,
+  "voice_inr": 11889.496125000001,
+  "infra_inr": 9860.0,
+  "handsfree_open_mic_inr_if_always_on": 35801.99999999999,
+  "assumptions": {
+   "shipments_per_day": 150,
+   "days": 26,
+   "devices": 6,
+   "shift_hours": 9,
+   "infra_usd": {
+    "Cloud Run (1 vCPU, 1 GiB, min 1 instance)": 55,
+    "Cloud SQL Postgres (shared core + 20 GB)": 15,
+    "Memorystore Redis Basic 1 GB ($0.049/GiB-hour list)": 36,
+    "Storage, logs, egress": 10
+   }
+  }
+ }
+}

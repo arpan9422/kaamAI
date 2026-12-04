@@ -2,6 +2,7 @@ import { apiFetch, withToken } from './auth'
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { AskKaamAI } from './ask'
 import { useScreen } from './screen'
+import { SignupRequests } from './signups'
 import { PaySupplierSheet, ReceiveSheet, UndoSheet } from './sheets'
 import { useAuth } from './auth'
 import { StockWatch, type StockRow } from './stockwatch'
@@ -179,6 +180,7 @@ export default function Desk({ page }: { page: DeskPage }) {
         <div className="h-6" />
         <div className="mt-2 grid gap-x-10 gap-y-10 lg:grid-cols-[minmax(0,7fr)_minmax(0,5fr)]">
           <div className="flex flex-col gap-10">
+            <SignupRequests version={version} />
             <section aria-label="Waiting for your decision">
               <h2 className="mb-3 flex items-baseline gap-3 text-xl font-semibold">
                 Waiting for you

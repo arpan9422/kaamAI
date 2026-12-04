@@ -2,6 +2,7 @@
 risk class. Gemini sees JSON-schema function declarations; every call is
 validated, run in one DB transaction and written to the audit log."""
 
+import time
 import copy
 import json
 import logging
@@ -14,6 +15,7 @@ from pydantic import BaseModel, Field, ValidationError
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app import events
+from app.agent.language import detect as detect_language
 from app.db import SessionLocal
 from app.models import AuditEvent
 from app.session_state import SessionState
@@ -105,7 +107,9 @@ def declarations() -> list[types.FunctionDeclaration]:
 
 async def execute(ctx: ToolContext, name: str, args: dict | None) -> dict:
     args = args or {}
+    started = time.perf_counter()
     result = await _run(ctx, name, args)
+    took_ms = round((time.perf_counter() - started) * 1000, 1)
 
     status = result.get("status", "ok")
     audit_status = status if status in ("blocked", "error") else "ok"
@@ -116,11 +120,13 @@ async def execute(ctx: ToolContext, name: str, args: dict | None) -> dict:
         await db.flush()
         event_id, at = ev.id, ev.created_at
     if ctx.emit:
-        await ctx.emit({"type": "tool_result", "tool": name, "args": args, "result": result})
+        await ctx.emit({"type": "tool_result", "tool": name, "args": args, "result": result, "ms": took_ms})
     events.publish({"type": "activity", "id": event_id, "at": at, "session_id": ctx.session_id,
                     "employee_id": ctx.employee_id, "tool": name, "args": args, "result": result,
                     "status": audit_status})
-    return result
+    # Tell the voice model which language the worker just spoke, so the read-back is in it.
+    lang = detect_language(ctx.user_utterance())
+    return {"reply_language": f"{lang}: say this to the employee in {lang}", **result} if lang else result
 
 
 async def _run(ctx: ToolContext, name: str, args: dict) -> dict:

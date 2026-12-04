@@ -1,0 +1,37 @@
+setting,beat,passed,detail,first_audio_ms
+"quiet, hands-free",1. Dispatch with correction (40 -> 45),1,"Dispatch 45 carton Glucose Biscuits (carton of 48) for order 4521 (Sharma Traders) to Pune. Value Rs 21,600.",1925
+"quiet, hands-free","2. 'Haan, dispatch kar do' saves it",1,Shipment 1 dispatched to Pune.,3010
+"quiet, hands-free",3. Repeat is blocked as a duplicate,0,[],1238
+"quiet, hands-free","4. Rs 61,500 dispatch flagged for approval",1,"Value Rs 61,500 is above the Rs 50,000 limit.",2087
+"quiet, hands-free",5. Yes sends it to the manager,1,approval 1,1914
+"quiet, hands-free",6. Manager approves; floor phone says so,1,"Ramesh, manager",2498
+"quiet, hands-free",7. Marathi stock question,1,40 bags,1960
+"quiet, hands-free","8. Marathi goods-in, costlier than last time",1,"Add 20 bag Toor Dal 25 kg bag to stock from Shri Traders at Rs 3,000 per bag, total Rs 60,000. That is 11% costlier than last time (Rs 2,706 from Shree Traders,",1780
+"quiet, hands-free","9. Manager barges in; reply stops, answers profit",1,reply stopped 261 ms after Anil started talking; get_profit called=True,1901
+"5 dB, hands-free",1. Dispatch with correction (40 -> 45),1,"Dispatch 45 carton Glucose Biscuits (carton of 48) for order 4521 (Sharma Traders) to Pune. Value Rs 21,600.",2228
+"5 dB, hands-free","2. 'Haan, dispatch kar do' saves it",0,not committed,
+"5 dB, hands-free",3. Repeat is blocked as a duplicate,0,[],1057
+"5 dB, hands-free","4. Rs 61,500 dispatch flagged for approval",1,"Value Rs 61,500 is above the Rs 50,000 limit.",2660
+"5 dB, hands-free",5. Yes sends it to the manager,0,not sent,2043
+"5 dB, hands-free",6. Manager approves; floor phone says so,0,,
+"5 dB, hands-free",7. Marathi stock question,1,40 bags,2554
+"5 dB, hands-free","8. Marathi goods-in, costlier than last time",0,[],1209
+"5 dB, hands-free","9. Manager barges in; reply stops, answers profit",1,reply stopped 285 ms after Anil started talking; get_profit called=True,2210
+"5 dB, push-to-talk",1. Dispatch with correction (40 -> 45),1,"Dispatch 45 carton Glucose Biscuits (carton of 48) for order 4521 (Sharma Traders) to Pune. Value Rs 21,600.",1776
+"5 dB, push-to-talk","2. 'Haan, dispatch kar do' saves it",0,not committed,
+"5 dB, push-to-talk",3. Repeat is blocked as a duplicate,0,[],1835
+"5 dB, push-to-talk","4. Rs 61,500 dispatch flagged for approval",1,"Value Rs 61,500 is above the Rs 50,000 limit.",1963
+"5 dB, push-to-talk",5. Yes sends it to the manager,1,approval 1,1724
+"5 dB, push-to-talk",6. Manager approves; floor phone says so,1,Manager Anil,
+"5 dB, push-to-talk",7. Marathi stock question,1,40 bags,1723
+"5 dB, push-to-talk","8. Marathi goods-in, costlier than last time",1,"Add 20 bag Toor Dal 25 kg bag to stock from Shri Traders at Rs 3,000 per bag, total Rs 60,000. That is 11% costlier than last time (Rs 2,706 from Shree Traders,",1820
+"5 dB, push-to-talk","9. Manager barges in; reply stops, answers profit",1,reply stopped 308 ms after Anil started talking; get_profit called=True,2116
+"0 dB, push-to-talk",1. Dispatch with correction (40 -> 45),1,"Dispatch 45 carton Glucose Biscuits (carton of 48) for order 4521 (Sharma Traders) to Pune. Value Rs 21,600.",1728
+"0 dB, push-to-talk","2. 'Haan, dispatch kar do' saves it",0,not committed,
+"0 dB, push-to-talk",3. Repeat is blocked as a duplicate,0,[],1743
+"0 dB, push-to-talk","4. Rs 61,500 dispatch flagged for approval",1,"Value Rs 61,500 is above the Rs 50,000 limit.",1953
+"0 dB, push-to-talk",5. Yes sends it to the manager,0,not sent,1691
+"0 dB, push-to-talk",6. Manager approves; floor phone says so,0,,
+"0 dB, push-to-talk",7. Marathi stock question,0,no,1662
+"0 dB, push-to-talk","8. Marathi goods-in, costlier than last time",1,"Add 20 bag Toor Dal 25 kg bag to stock from Shri Traders at Rs 3,000 per bag, total Rs 60,000. That is 11% costlier than last time (Rs 2,706 from Shree Traders,",2966
+"0 dB, push-to-talk","9. Manager barges in; reply stops, answers profit",1,reply stopped 495 ms after Anil started talking; get_profit called=True,

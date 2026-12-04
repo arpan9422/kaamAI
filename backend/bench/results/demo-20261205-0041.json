@@ -1,0 +1,382 @@
+{
+ "snr": 0.0,
+ "mode": "hold",
+ "beats": [
+  {
+   "name": "1. Dispatch with correction (40 -> 45)",
+   "ok": true,
+   "detail": "Dispatch 45 carton Glucose Biscuits (carton of 48) for order 4521 (Sharma Traders) to Pune. Value Rs 21,600.",
+   "audio_ms": 1728,
+   "usage": {
+    "in_text": 8973,
+    "in_audio": 702,
+    "out_audio": 89,
+    "in_total": 12077,
+    "out_total": 128
+   }
+  },
+  {
+   "name": "2. 'Haan, dispatch kar do' saves it",
+   "ok": false,
+   "detail": "not committed",
+   "audio_ms": null,
+   "usage": {}
+  },
+  {
+   "name": "3. Repeat is blocked as a duplicate",
+   "ok": false,
+   "detail": "[]",
+   "audio_ms": 1743,
+   "usage": {}
+  },
+  {
+   "name": "4. Rs 61,500 dispatch flagged for approval",
+   "ok": true,
+   "detail": "Value Rs 61,500 is above the Rs 50,000 limit.",
+   "audio_ms": 1953,
+   "usage": {}
+  },
+  {
+   "name": "5. Yes sends it to the manager",
+   "ok": false,
+   "detail": "not sent",
+   "audio_ms": 1691,
+   "usage": {
+    "in_text": 9942,
+    "in_audio": 2384,
+    "out_audio": 134,
+    "in_total": 15204,
+    "out_total": 148
+   }
+  },
+  {
+   "name": "6. Manager approves; floor phone says so",
+   "ok": false,
+   "detail": "",
+   "audio_ms": null,
+   "usage": {}
+  },
+  {
+   "name": "7. Marathi stock question",
+   "ok": false,
+   "detail": "no",
+   "audio_ms": 1662,
+   "usage": {}
+  },
+  {
+   "name": "8. Marathi goods-in, costlier than last time",
+   "ok": true,
+   "detail": "Add 20 bag Toor Dal 25 kg bag to stock from Shri Traders at Rs 3,000 per bag, total Rs 60,000. That is 11% costlier than last time (Rs 2,706 from Shree Traders,",
+   "audio_ms": 2966,
+   "usage": {}
+  },
+  {
+   "name": "9. Manager barges in; reply stops, answers profit",
+   "ok": true,
+   "detail": "reply stopped 495 ms after Anil started talking; get_profit called=True",
+   "audio_ms": null,
+   "usage": {
+    "in_text": 8872,
+    "in_audio": 402,
+    "out_audio": 27,
+    "in_total": 11664,
+    "out_total": 35
+   }
+  }
+ ],
+ "shipment_usage": {
+  "in_text": 8973,
+  "in_audio": 702,
+  "out_audio": 89,
+  "in_total": 12077,
+  "out_total": 128
+ },
+ "traces": [
+  {
+   "heard": "Order 4521 के 40 कार्टन्स पुणे डिस्पैच करना है। नहीं-नहीं, 45 कार्टन्स।",
+   "reply": "Order 4521 ke 45 cartons Pune dispatch karane hain?",
+   "tools": [
+    {
+     "tool": "create_shipment",
+     "result": {
+      "ok": true,
+      "status": "needs_confirmation",
+      "pending_action_id": 1,
+      "read_back": "Dispatch 45 carton Glucose Biscuits (carton of 48) for order 4521 (Sharma Traders) to Pune. Value Rs 21,600.",
+      "instruction": "Nothing is saved yet. Read this back to the employee in their language and ask them to confirm. Call confirm_action only after they clearly say yes."
+     }
+    }
+   ],
+   "events": [
+    "latency",
+    "pending_action",
+    "tool_call",
+    "tool_result",
+    "transcript",
+    "turn_complete",
+    "usage",
+    "vad"
+   ]
+  },
+  {
+   "heard": "",
+   "reply": "",
+   "tools": [],
+   "events": [
+    "vad"
+   ]
+  },
+  {
+   "heard": "हां, डिस्पैच कर दो। ऑर्डर 4521 के 45 कार्टन पुणे भेजें।",
+   "reply": "Theek hai, order 4521 ke 45 cartons Pune dispatch ho gaye hain. Shipment 1 hai.",
+   "tools": [
+    {
+     "tool": "confirm_action",
+     "result": {
+      "ok": true,
+      "status": "committed",
+      "shipment_id": 1,
+      "shipment_status": "dispatched",
+      "message": "Shipment 1 dispatched to Pune."
+     }
+    }
+   ],
+   "events": [
+    "latency",
+    "pending_action",
+    "tool_call",
+    "tool_result",
+    "transcript",
+    "turn_complete",
+    "vad"
+   ]
+  },
+  {
+   "heard": "Order 4522K 20 bag basmati aur 10 tin sunflower oil Nashik bheje.",
+   "reply": "Haan, toh order 4522 ke liye Nashik bhejna hai 20 bag Basmati Rice aur 10 tin Sunflower oil. Value Rs 61,500 hai, aur iske liye manager approval lagega. Bhejun manager ke paas?",
+   "tools": [
+    {
+     "tool": "create_shipment",
+     "result": {
+      "ok": true,
+      "status": "needs_confirmation",
+      "pending_action_id": 2,
+      "read_back": "Dispatch 20 bag Basmati Rice 25 kg bag, 10 tin Sunflower Oil 15 L tin for order 4522 (Patil Kirana Stores) to Nashik. Value Rs 61,500.",
+      "instruction": "Nothing is saved yet. Read this back to the employee in their language and ask them to confirm. Call confirm_action only after they clearly say yes. Also tell them this needs manager approval, so after their yes it will be sent to the manager rather than done immediately.",
+      "needs_manager_approval": "Value Rs 61,500 is above the Rs 50,000 limit."
+     }
+    }
+   ],
+   "events": [
+    "latency",
+    "pending_action",
+    "tool_call",
+    "tool_result",
+    "transcript",
+    "usage",
+    "vad"
+   ]
+  },
+  {
+   "heard": "मैने जब को भेज दिया",
+   "reply": "Pardon, mujhe clear nahi hua. Manager ko bhejun approval ke liye? Haan ya na mein batayein.",
+   "tools": [
+    {
+     "tool": "confirm_action",
+     "result": {
+      "ok": false,
+      "status": "blocked",
+      "reason": "no_spoken_yes",
+      "error": "The employee's last words ('मैने जब को भेज दिया') were not a clear yes. Ask them to confirm again, or cancel.",
+      "read_back": [
+       "Dispatch 20 bag Basmati Rice 25 kg bag, 10 tin Sunflower Oil 15 L tin for order 4522 (Patil Kirana Stores) to Nashik. Value Rs 61,500."
+      ]
+     }
+    }
+   ],
+   "events": [
+    "latency",
+    "tool_call",
+    "tool_result",
+    "transcript",
+    "turn_complete",
+    "usage",
+    "vad"
+   ]
+  },
+  {
+   "heard": "Cretas stock kiti aahe?",
+   "reply": "'Creta' naavane mala kai saapdel nahi. Te tea leaves 250 gram char carton badal ahe ka? Ki dusra kai product ahe?",
+   "tools": [
+    {
+     "tool": "check_stock",
+     "result": {
+      "ok": false,
+      "status": "needs_clarification",
+      "question": "'Creta' could be several products. Ask which one.",
+      "candidates": [
+       {
+        "sku": "TEA-250",
+        "name": "Tea Leaves 250 g (carton of 40)",
+        "unit": "carton"
+       }
+      ]
+     }
+    }
+   ],
+   "events": [
+    "latency",
+    "tool_call",
+    "tool_result",
+    "transcript",
+    "turn_complete",
+    "vad"
+   ]
+  },
+  {
+   "heard": "Tur dal, rice, bagali, Sri traders Kadur Rs 3,000 darane",
+   "reply": "The 'bagali' product badal thoda confirm kara, te Basmati Rice baddal ahe ka? Ani Shri Traders kadun ₹3,000 rate ne 20 bag Toor Dal aali ahe, he pan confirm kara. Te pichli baar peksha 11% mahag ahe, mhanun manager approval la jael. Karun draft?",
+   "tools": [
+    {
+     "tool": "receive_stock",
+     "result": {
+      "ok": true,
+      "status": "needs_confirmation",
+      "pending_action_id": 3,
+      "read_back": "Add 20 bag Toor Dal 25 kg bag to stock from Shri Traders at Rs 3,000 per bag, total Rs 60,000. That is 11% costlier than last time (Rs 2,706 from Shree Traders, 14 days ago).",
+      "instruction": "Nothing is saved yet. Read this back to the employee in their language and ask them to confirm. Call confirm_action only after they clearly say yes. Also tell them this needs manager approval, so after their yes it will be sent to the manager rather than done immediately.",
+      "needs_manager_approval": "Rate is 11% higher than the last purchase (Rs 2,706).",
+      "price_check": {
+       "last": {
+        "date": "2026-11-20",
+        "when": "14 days ago",
+        "supplier": "Shree Traders",
+        "quantity": 40,
+        "unit_cost": "2706.00",
+        "bill_ref": "SHR-1056"
+       },
+       "change_pct": 10.9
+      }
+     }
+    },
+    {
+     "tool": "receive_stock",
+     "result": {
+      "ok": true,
+      "status": "needs_confirmation",
+      "pending_action_id": 4,
+      "read_back": "Add 20 bag Basmati Rice 25 kg bag to stock from Shri Traders at Rs 3,000 per bag, total Rs 60,000. That is 74% costlier than last time (Rs 1,722 from Shree Traders, 14 days ago).",
+      "instruction": "Nothing is saved yet. Read this back to the employee in their language and ask them to confirm. Call confirm_action only after they clearly say yes. Also tell them this needs manager approval, so after their yes it will be sent to the manager rather than done immediately. Read back ALL items in the batch; one yes confirms them together.",
+      "needs_manager_approval": "Rate is 74% higher than the last purchase (Rs 1,722). Buying at Rs 3,000 is not below our selling price of Rs 2,100; we would sell at a loss.",
+      "batch": [
+       "Add 20 bag Toor Dal 25 kg bag to stock from Shri Traders at Rs 3,000 per bag, total Rs 60,000. That is 11% costlier than last time (Rs 2,706 from Shree Traders, 14 days ago).",
+       "Add 20 bag Basmati Rice 25 kg bag to stock from Shri Traders at Rs 3,000 per bag, total Rs 60,000. That is 74% costlier than last time (Rs 1,722 from Shree Traders, 14 days ago)."
+      ],
+      "price_check": {
+       "last": {
+        "date": "2026-11-20",
+        "when": "14 days ago",
+        "supplier": "Shree Traders",
+        "quantity": 40,
+        "unit_cost": "1722.00",
+        "bill_ref": "SHR-1028"
+       },
+       "change_pct": 74.2
+      }
+     }
+    },
+    {
+     "tool": "receive_stock",
+     "result": {
+      "ok": false,
+      "status": "needs_clarification",
+      "question": "'bagali' could be several products. Ask which one.",
+      "candidates": [
+       {
+        "sku": "RICE-BAS-25",
+        "name": "Basmati Rice 25 kg bag",
+        "unit": "bag"
+       }
+      ]
+     }
+    }
+   ],
+   "events": [
+    "latency",
+    "pending_action",
+    "tool_call",
+    "tool_result",
+    "transcript",
+    "usage",
+    "vad"
+   ]
+  },
+  {
+   "heard": "Aaj ka poora summary detail mein batao, sab kuch",
+   "reply": "Aaj ki",
+   "tools": [
+    {
+     "tool": "get_today_summary",
+     "result": {
+      "ok": true,
+      "shipments_dispatched": 1,
+      "dispatched_value": "Rs 21,600",
+      "collected": "Rs 0",
+      "stopped_by_rules": 1,
+      "approvals_waiting": 0,
+      "packed_not_dispatched": 0,
+      "low_stock_items": 2,
+      "stock_value_at_cost": "Rs 15,61,402"
+     }
+    }
+   ],
+   "events": [
+    "latency",
+    "tool_call",
+    "tool_result",
+    "transcript"
+   ]
+  },
+  {
+   "heard": "Was was? Sie sind? Heute der Profit bauen.",
+   "reply": " summary",
+   "tools": [
+    {
+     "tool": "get_profit",
+     "result": {
+      "ok": true,
+      "period": "today",
+      "from": "2026-12-04T18:30:00+00:00",
+      "sales": "21600.00",
+      "cost_of_goods": "17505.00",
+      "gross_profit": "4095.00",
+      "gross_margin_pct": 19.0,
+      "expenses": "0",
+      "net_profit": "4095.00",
+      "net_margin_pct": 19.0,
+      "stock_bought": "0",
+      "by_product": [
+       {
+        "name": "Glucose Biscuits (carton of 48)",
+        "unit": "carton",
+        "quantity": 45,
+        "revenue": "21600.00",
+        "profit": "4095.00",
+        "margin_pct": 19.0
+       }
+      ]
+     }
+    }
+   ],
+   "events": [
+    "interrupted",
+    "tool_call",
+    "tool_result",
+    "transcript",
+    "turn_complete",
+    "usage",
+    "vad"
+   ]
+  }
+ ]
+}

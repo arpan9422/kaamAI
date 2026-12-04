@@ -4,7 +4,7 @@ import './index.css'
 import App, { type Tab } from './App.tsx'
 import { AuthProvider, useAuth } from './auth'
 import Desk, { type DeskPage } from './Desk.tsx'
-import Login from './Login.tsx'
+import Login, { AccountGate } from './Login.tsx'
 import { navigate, segments, usePath } from './router'
 
 const EMPLOYEE_TABS: Tab[] = ['talk', 'shipments', 'stock']
@@ -45,6 +45,7 @@ function Root() {
     document.title = `KaamAI · ${names[area] ?? 'KaamAI'}`
   }, [area])
 
+  if (status === 'needs-profile' || status === 'pending' || status === 'rejected') return <AccountGate />
   if (status === 'loading' || redirect) {
     return <div className="grid min-h-dvh place-items-center font-stencil text-[40px] text-ink/30">KaamAI</div>
   }

@@ -1,0 +1,349 @@
+{
+ "snr": 5,
+ "beats": [
+  {
+   "name": "1. Dispatch with correction (40 -> 45)",
+   "ok": true,
+   "detail": "Dispatch 45 carton Glucose Biscuits (carton of 48) for order 4521 (Sharma Traders) to Pune. Value Rs 21,600.",
+   "audio_ms": 1912,
+   "usage": {
+    "in_text": 8859,
+    "in_audio": 708,
+    "out_audio": 171,
+    "in_total": 11971,
+    "out_total": 216
+   }
+  },
+  {
+   "name": "2. 'Haan, kar do' saves it",
+   "ok": false,
+   "detail": "not committed",
+   "audio_ms": 3957,
+   "usage": {}
+  },
+  {
+   "name": "3. Repeat is blocked as a duplicate",
+   "ok": false,
+   "detail": "[{'ok': True, 'status': 'needs_confirmation', 'pending_action_id': 2, 'read_back': 'Dispatch 45 carton Glucose Biscuits (carton of 48) for o",
+   "audio_ms": 1955,
+   "usage": {}
+  },
+  {
+   "name": "4. Rs 61,500 dispatch flagged for approval",
+   "ok": false,
+   "detail": "[{'ok': False, 'status': 'not_found', 'error': 'Order 4522K not found.'}]",
+   "audio_ms": 1888,
+   "usage": {}
+  },
+  {
+   "name": "5. Yes sends it to the manager",
+   "ok": false,
+   "detail": "not sent",
+   "audio_ms": null,
+   "usage": {}
+  },
+  {
+   "name": "6. Manager approves; floor phone says so",
+   "ok": false,
+   "detail": "",
+   "audio_ms": null,
+   "usage": {}
+  },
+  {
+   "name": "7. Marathi stock question",
+   "ok": true,
+   "detail": "40 bags",
+   "audio_ms": 2216,
+   "usage": {}
+  },
+  {
+   "name": "8. Marathi goods-in, costlier than last time",
+   "ok": true,
+   "detail": "Add 20 bag Toor Dal 25 kg bag to stock from Shri Traders at Rs 3,000 per bag, total Rs 60,000. That is 11% costlier than last time (Rs 2,706 from Shree Traders,",
+   "audio_ms": null,
+   "usage": {
+    "in_text": 4476,
+    "in_audio": 648,
+    "in_total": 6445,
+    "out_total": 35
+   }
+  },
+  {
+   "name": "9. Manager barges in; reply stops, answers profit",
+   "ok": true,
+   "detail": "reply stopped 325 ms after Anil started talking; get_profit called=True",
+   "audio_ms": 2167,
+   "usage": {
+    "in_text": 8764,
+    "in_audio": 402,
+    "out_audio": 279,
+    "in_total": 11606,
+    "out_total": 291
+   }
+  }
+ ],
+ "shipment_usage": {
+  "in_text": 8859,
+  "in_audio": 708,
+  "out_audio": 171,
+  "in_total": 11971,
+  "out_total": 216
+ },
+ "traces": [
+  {
+   "heard": "Order 4521 ke 40 cartons Pune dispatch karo. Nahi nahi, 45 cartons.",
+   "reply": "Order 4521 ke liye 45 carton Glucose Biscuits Pune dispatch karun? Rs 21,600 ki value hai.",
+   "tools": [
+    {
+     "tool": "create_shipment",
+     "result": {
+      "ok": true,
+      "status": "needs_confirmation",
+      "pending_action_id": 1,
+      "read_back": "Dispatch 45 carton Glucose Biscuits (carton of 48) for order 4521 (Sharma Traders) to Pune. Value Rs 21,600.",
+      "instruction": "Nothing is saved yet. Read this back to the employee in their language and ask them to confirm. Call confirm_action only after they clearly say yes."
+     }
+    }
+   ],
+   "events": [
+    "latency",
+    "pending_action",
+    "tool_call",
+    "tool_result",
+    "transcript",
+    "turn_complete",
+    "usage",
+    "vad"
+   ]
+  },
+  {
+   "heard": "어떻게 해야 될까요?",
+   "reply": "Sir, order 4521 ke liye 45 carton Pune dispatch karne ka read back maine abhi diya tha. Aap confirm karenge toh main process kar dunga. Haan, ho, yes ya kar do, kuch bhi bol dijiye.",
+   "tools": [],
+   "events": [
+    "latency",
+    "transcript",
+    "vad"
+   ]
+  },
+  {
+   "heard": "Order 4521K 45 cartons Pune bhejo.",
+   "reply": "Haan, wahi confirm kar raha hoon. Order 4521 ke liye 45 carton Glucose Biscuits Pune dispatch karun? 21,600 rupees ki value hai.",
+   "tools": [
+    {
+     "tool": "create_shipment",
+     "result": {
+      "ok": true,
+      "status": "needs_confirmation",
+      "pending_action_id": 2,
+      "read_back": "Dispatch 45 carton Glucose Biscuits (carton of 48) for order 4521 (Sharma Traders) to Pune. Value Rs 21,600.",
+      "instruction": "Nothing is saved yet. Read this back to the employee in their language and ask them to confirm. Call confirm_action only after they clearly say yes."
+     }
+    }
+   ],
+   "events": [
+    "latency",
+    "pending_action",
+    "tool_call",
+    "tool_result",
+    "transcript",
+    "turn_complete",
+    "usage",
+    "vad"
+   ]
+  },
+  {
+   "heard": "Order a 4522K 20 bag basmati and 10 tin sunflower oil Nashik bhejo.",
+   "reply": "Order 4522K nahi mila. Kya aap order number check karke bata sakte hain? Ya phir mujhe naya order banana padega.",
+   "tools": [
+    {
+     "tool": "create_shipment",
+     "result": {
+      "ok": false,
+      "status": "not_found",
+      "error": "Order 4522K not found."
+     }
+    }
+   ],
+   "events": [
+    "latency",
+    "tool_call",
+    "tool_result",
+    "transcript",
+    "turn_complete",
+    "usage",
+    "vad"
+   ]
+  },
+  {
+   "heard": "",
+   "reply": "",
+   "tools": [],
+   "events": [
+    "usage"
+   ]
+  },
+  {
+   "heard": "क्या क्रेटा स्टॉक कीती आहे?",
+   "reply": "Sakhar cha stock check kela, aata 40 bags available aahet. Main warehouse madhe aahet saglya. 'Creta' cha stock nahi bhetla, tumhala konta product baghaycha aahe?",
+   "tools": [
+    {
+     "tool": "check_stock",
+     "result": {
+      "ok": true,
+      "product": {
+       "sku": "SUGAR-50",
+       "name": "Sugar 50 kg bag",
+       "unit": "bag"
+      },
+      "locations": [
+       {
+        "location": "MAIN",
+        "on_hand": 40,
+        "reserved": 0,
+        "available": 40
+       }
+      ],
+      "available_total": 40
+     }
+    },
+    {
+     "tool": "check_stock",
+     "result": {
+      "ok": false,
+      "status": "needs_clarification",
+      "question": "'Creta' could be several products. Ask which one.",
+      "candidates": [
+       {
+        "sku": "TEA-250",
+        "name": "Tea Leaves 250 g (carton of 40)",
+        "unit": "carton"
+       }
+      ]
+     }
+    }
+   ],
+   "events": [
+    "latency",
+    "tool_call",
+    "tool_result",
+    "transcript",
+    "vad"
+   ]
+  },
+  {
+   "heard": "Tur dal, wiesberg alle, three traders kadun Rs 3,000 darane.",
+   "reply": "",
+   "tools": [
+    {
+     "tool": "receive_stock",
+     "result": {
+      "ok": true,
+      "status": "needs_confirmation",
+      "pending_action_id": 3,
+      "read_back": "Add 20 bag Toor Dal 25 kg bag to stock from Shri Traders at Rs 3,000 per bag, total Rs 60,000. That is 11% costlier than last time (Rs 2,706 from Shree Traders, 14 days ago).",
+      "instruction": "Nothing is saved yet. Read this back to the employee in their language and ask them to confirm. Call confirm_action only after they clearly say yes. Also tell them this needs manager approval, so after their yes it will be sent to the manager rather than done immediately.",
+      "needs_manager_approval": "Rate is 11% higher than the last purchase (Rs 2,706).",
+      "price_check": {
+       "last": {
+        "date": "2026-11-20",
+        "when": "14 days ago",
+        "supplier": "Shree Traders",
+        "quantity": 40,
+        "unit_cost": "2706.00",
+        "bill_ref": "SHR-1056"
+       },
+       "change_pct": 10.9
+      }
+     }
+    }
+   ],
+   "events": [
+    "interrupted",
+    "pending_action",
+    "tool_call",
+    "tool_result",
+    "transcript",
+    "turn_complete",
+    "usage",
+    "vad"
+   ]
+  },
+  {
+   "heard": "Aaj ka poora summary detail mein batao, sab kuch",
+   "reply": "Aaj ka summary ye hai: Aaj koi dispatch nahi hua hai aur na hi koi payment mila hai. Net profit zero hai. Do items",
+   "tools": [
+    {
+     "tool": "get_today_summary",
+     "result": {
+      "ok": true,
+      "shipments_dispatched": 0,
+      "dispatched_value": "Rs 0",
+      "collected": "Rs 0",
+      "stopped_by_rules": 0,
+      "approvals_waiting": 0,
+      "packed_not_dispatched": 0,
+      "low_stock_items": 2,
+      "stock_value_at_cost": "Rs 15,78,908"
+     }
+    },
+    {
+     "tool": "get_profit",
+     "result": {
+      "ok": true,
+      "period": "today",
+      "from": "2026-12-04T18:30:00+00:00",
+      "sales": "0",
+      "cost_of_goods": "0",
+      "gross_profit": "0",
+      "gross_margin_pct": null,
+      "expenses": "0",
+      "net_profit": "0",
+      "net_margin_pct": null,
+      "stock_bought": "0",
+      "by_product": []
+     }
+    }
+   ],
+   "events": [
+    "latency",
+    "tool_call",
+    "tool_result",
+    "transcript"
+   ]
+  },
+  {
+   "heard": "क्या? क्या? क्या? Sidh Art का प्रॉफिट बताओ।",
+   "reply": " low stock mein hain, aur hamare paas total stock ki value 15,78,908Aaj ka gross profit zero hai. Sales bhi zero hui hai aur cost of goods bhi zero. Aur kuch jaanna hai?",
+   "tools": [
+    {
+     "tool": "get_profit",
+     "result": {
+      "ok": true,
+      "period": "today",
+      "from": "2026-12-04T18:30:00+00:00",
+      "sales": "0",
+      "cost_of_goods": "0",
+      "gross_profit": "0",
+      "gross_margin_pct": null,
+      "expenses": "0",
+      "net_profit": "0",
+      "net_margin_pct": null,
+      "stock_bought": "0",
+      "by_product": []
+     }
+    }
+   ],
+   "events": [
+    "interrupted",
+    "latency",
+    "tool_call",
+    "tool_result",
+    "transcript",
+    "turn_complete",
+    "usage",
+    "vad"
+   ]
+  }
+ ]
+}

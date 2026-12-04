@@ -1,0 +1,141 @@
+Preparing speech…
+Starting bench server on :8001 (test database)…
+  ok  hinglish_dispatch   quiet free audio 2311 ms  needs_confirmation  | Order 4521 ke 40 cartons Pune dispatch karo.
+  ok  hindi_dispatch      quiet free audio 2051 ms  needs_confirmation  | ऑर्डर 4521 के 40 कार्टन पुणे भेज दो।
+  ok  marathi_dispatch    quiet free audio 1893 ms  needs_confirmation  | ऑर्डर 4521 ते 40 कार्टन पुण्याला पाठवा
+  MISS english_dispatch    quiet free audio 1775 ms  no tool call  | Dispatch forty cartons of order 4521 to Pune.
+  ok  hindi_stock         quiet free audio 2528 ms  found RICE-BAS-25  | चावल का स्टॉक कितना बचा है?
+  ok  marathi_stock       quiet free audio 2149 ms  found SUGAR-50  | Sacreta स्टॉक किती आहे?
+  ok  hinglish_payment    quiet free audio 2081 ms  ok  | Sharma Traders से ₹5,000 कैश पेमेंट आया है।
+  ok  marathi_payment     quiet free audio 2882 ms  ok  | पाटील किराणा कडून दहा हजार रुपये रोख मिळाले।
+  ok  hinglish_dispatch   20 dB free audio 2044 ms  needs_confirmation  | Order 4521 ke 40 cartons Pune dispatch karo.
+  ok  hindi_dispatch      20 dB free audio 2296 ms  needs_confirmation  | ऑर्डर 4521 के 40 कार्टन पुणे भेज दो।
+  ok  marathi_dispatch    20 dB free audio 1896 ms  needs_confirmation  | ऑर्डर 45 21 ते 40 कार्टन पुण्याला पाठवा.
+  ok  english_dispatch    20 dB free audio 2308 ms  needs_confirmation  | Dispatch forty cartons of order 4521 to Pune.
+  ok  hindi_stock         20 dB free audio 2371 ms  found RICE-BAS-25  | चावल का स्टॉक कितना बचा है?
+  ok  marathi_stock       20 dB free audio 1830 ms  found SUGAR-50  | Sacrita stock kiti aahe?
+  ok  hinglish_payment    20 dB free audio 1976 ms  ok  | Sharma Traders se Rs 5,000 cash payment aaya hai.
+  ok  marathi_payment     20 dB free audio 2421 ms  ok  | पाटील किराणा कडून दहा हजार रुपये रोख मिळाले
+  ok  hinglish_dispatch   10 dB free audio None ms  needs_confirmation  | Order 4521 ke 40 cartons Pune dispatch karo.
+  ok  hindi_dispatch      10 dB free audio 3042 ms  needs_confirmation  | ऑर्डर 4521 के 40 कार्टन पुणे भेज दो।
+  ok  marathi_dispatch    10 dB free audio 6146 ms  needs_confirmation  | ऑर्डर 452140 कार्टन पुण्याला पाठवा।
+  ok  english_dispatch    10 dB free audio 10098 ms  needs_confirmation  | Dispatch forty cartons of order 4521 to Pune.
+  ok  hindi_stock         10 dB free audio 4820 ms  found RICE-BAS-25  | चावल का स्टॉक कितना बचा है?
+  ok  marathi_stock       10 dB free audio 5923 ms  found SUGAR-50  | Sacrita stock kiti aahe?
+  ok  hinglish_payment    10 dB free audio 2194 ms  ok  | Sharma Traders से ₹5,000 कैश पेमेंट आया है।
+  ok  marathi_payment     10 dB free audio 2122 ms  ok  | पाटील किराणा कडून दहा हजार रुपये रोख मिळाले।
+  ok  hinglish_dispatch    5 dB free audio 2524 ms  needs_confirmation  | Order 4521 ke 40 cartons Pune dispatch karo.
+  ok  hindi_dispatch       5 dB free audio 2677 ms  needs_confirmation  | Order 4521 ke 40 carton Pune bhej do.
+  ok  marathi_dispatch     5 dB free audio 1962 ms  needs_confirmation  | ऑर्डर 4521 ते 40 कार्टून कोण्याला पाठवा.
+  ok  english_dispatch     5 dB free audio 1897 ms  needs_confirmation  | Dispatch forty cartons of order forty-five twenty-one to Pun
+  ok  hindi_stock          5 dB free audio 2264 ms  found RICE-BAS-25  | Jawal ka stock kitna bacha hai?
+  ok  marathi_stock        5 dB free audio 1761 ms  found SUGAR-50  | Sakrita stock kiti aahe?
+  ok  hinglish_payment     5 dB free audio None ms  ok  | Sharma Traders se Rs 5,000 cash payment aaya hai.
+  ok  marathi_payment      5 dB free audio 2172 ms  ok  | वकील किराणा कडून दहा हजार रुपये रोख मिळाले.
+  MISS hinglish_dispatch    0 dB free audio 1991 ms  heard order 521  | 521 ये 40 कार्टन पुणे डिस्पैच करो।
+  ok  hindi_dispatch       0 dB free audio 2125 ms  not_found  | ऑर्डर 45X के 40 कार्टन पुणे भेज दो।
+  ok  marathi_dispatch     0 dB free audio 2274 ms  needs_confirmation  | ऑर्डर 45 21 ते 40 कार्टून पुण्याला पाठवा.
+  ok  english_dispatch     0 dB free audio 3458 ms  blocked  | Salty Kasen has dispatched 40 cartons of order 4521 to Pune.
+  ok  hindi_stock          0 dB free audio 4876 ms  found RICE-BAS-25  | Chawal ka stock kitna bacha hai?
+  MISS marathi_stock        0 dB free audio 1644 ms  found needs_clarification  | सक्रिता स्टॉक किया है।
+  ok  hinglish_payment     0 dB free audio 2104 ms  ok  | Sharma Traders se Rs 5,000 cash payment aaya hai.
+  ok  marathi_payment      0 dB free audio 1758 ms  ok  | Pattimkirana kadu Rs 10,000 roopay rog milale.
+  ok  hinglish_dispatch    5 dB hold audio 1851 ms  needs_confirmation  | Order 4521 के 40 कार्टंस पुणे dispatch करो।
+  ok  hindi_dispatch       5 dB hold audio 2438 ms  needs_confirmation  | ऑर्डर 4521 के 40 कार्टन पुणे भेज दो।
+  ok  marathi_dispatch     5 dB hold audio 2348 ms  needs_confirmation  | ऑर्डर 45 21 ते 40 कार्टन पुण्याला पाठवा।
+  ok  english_dispatch     5 dB hold audio 1820 ms  needs_confirmation  | Dispatch 40 cartons of order 4521 to Pune.
+  ok  hindi_stock          5 dB hold audio 1765 ms  found RICE-BAS-25  | चावल का स्टॉक कितना बचा है?
+  ok  marathi_stock        5 dB hold audio 1746 ms  found SUGAR-50  | Sacritan stock kiti aahe?
+  ok  hinglish_payment     5 dB hold audio 2202 ms  ok  | Sharma Traders से ₹5,000 कैश पेमेंट आया है।
+  ok  marathi_payment      5 dB hold audio 4121 ms  ok  | पाटील किराणा कडून दहा हजार रुपये रोख मिळाले
+  ok  hinglish_dispatch    0 dB hold audio 1743 ms  needs_confirmation  | Order 4521 ke 40 cartons Pune dispatch kar do.
+  MISS hindi_dispatch       0 dB hold audio 1569 ms  heard order 4525  | orden 45 25K 40 cartón pune bhej do
+  ok  marathi_dispatch     0 dB hold audio 1914 ms  needs_confirmation  | बॉर्डर 45 21 ते 40 कार्टून पुण्याला पाठवा.
+  ok  english_dispatch     0 dB hold audio 1662 ms  needs_confirmation  | Dispatch 40 cartons of order 4521 to Pune.
+  ok  hindi_stock          0 dB hold audio 1779 ms  found RICE-BAS-25  | चावल का स्टॉक कितना बचा है?
+  MISS marathi_stock        0 dB hold audio None ms  service error (Gemini unavailable)  | 
+  ok  hinglish_payment     0 dB hold audio 1813 ms  ok  | Sharma Traders से ₹5,000 कैश पेमेंट आया है।
+  ok  marathi_payment      0 dB hold audio 1666 ms  ok  | स्वप्नील किराणा कडून दहा हजार रुपये रोज मिळाले.
+  barge barge_hinglish    quiet stopped=True 241 ms via vad false=0 
+  barge barge_marathi     quiet stopped=True 252 ms via vad false=0 
+  barge barge_english     quiet stopped=True 370 ms via vad false=0 
+  barge barge_hinglish    10 dB stopped=True 418 ms via vad false=0 
+  barge barge_marathi     10 dB stopped=True 371 ms via vad false=0 
+  barge barge_english     10 dB stopped=False None ms via  false=0 
+  barge barge_hinglish     5 dB stopped=True 1415 ms via vad false=0 
+  barge barge_marathi      5 dB stopped=True 445 ms via vad false=0 
+  barge barge_english      5 dB stopped=False None ms via  false=0 
+  barge barge_hinglish     0 dB stopped=False None ms via  false=0 
+  barge barge_marathi      0 dB stopped=True 742 ms via vad false=0 
+  barge barge_english      0 dB stopped=False None ms via  false=0 
+  noise-only  10 dB echo=False false stops=0 
+  noise-only  10 dB echo=True false stops=0 
+  noise-only   5 dB echo=False false stops=0 
+  noise-only   5 dB echo=True false stops=0 
+  noise-only   0 dB echo=False false stops=0 
+  noise-only   0 dB echo=True false stops=0 
+
+# Voice bench: 2026-12-04 23:34
+
+Model gemini-3.1-flash-live-preview, start-of-speech sensitivity: model default. 56 command runs, 18 barge-in trials. Times are from the end of the worker's speech.
+
+1 run(s) could not reach Gemini after 3 tries and are left out of the scores.
+
+## Commands understood (right tool + right order/product/amount)
+
+| Noise | Mode | English | Hindi | Hinglish | Marathi | All | Reply audio p50 / p95 |
+|---|---|---|---|---|---|---|---|
+| quiet | hands-free | 0/1 | 2/2 | 2/2 | 3/3 | **7/8** | 2149 / 2776 ms |
+| 20 dB | hands-free | 1/1 | 2/2 | 2/2 | 3/3 | **8/8** | 2170 / 2404 ms |
+| 10 dB | hands-free | 1/1 | 2/2 | 2/2 | 3/3 | **8/8** | 4820 / 8912 ms |
+| 5 dB | hands-free | 1/1 | 2/2 | 2/2 | 3/3 | **8/8** | 2172 / 2631 ms |
+| 0 dB | hands-free | 1/1 | 2/2 | 1/2 | 2/3 | **6/8** | 2200 / 4522 ms |
+| 5 dB | push-to-talk | 1/1 | 2/2 | 2/2 | 3/3 | **8/8** | 2026 / 3532 ms |
+| 0 dB | push-to-talk | 1/1 | 1/2 | 2/2 | 2/2 | **6/7** | 1761 / 1889 ms |
+
+## Latency (correct runs)
+
+| Stage | p50 | p95 |
+|---|---|---|
+| Worker's words transcribed | 1116 ms | 3648 ms |
+| Tool called (request understood) | 1204 ms | 3652 ms |
+| Tool ran (our server + Postgres) | 61 ms | 100 ms |
+| **First reply audio** | **2149 ms** | **5504 ms** |
+| Reply finished generating | 7482 ms | 11304 ms |
+| First reply audio, hands-free only | 2264 ms | 5990 ms |
+| First reply audio, push-to-talk only | 1816 ms | 3027 ms |
+
+Reply audio arrives 3.6x faster than it plays (median), so it streams ahead of playback.
+
+## Misses
+
+| Case | Noise | Mode | Why | Heard |
+|---|---|---|---|---|
+| english_dispatch | quiet | free | no tool call | Dispatch forty cartons of order 4521 to Pune. |
+| hinglish_dispatch | 0 dB | free | heard order 521 | 521 ये 40 कार्टन पुणे डिस्पैच करो। |
+| marathi_stock | 0 dB | free | found needs_clarification | सक्रिता स्टॉक किया है। |
+| hindi_dispatch | 0 dB | hold | heard order 4525 | orden 45 25K 40 cartón pune bhej do |
+
+## Barge-in (talking over a long reply)
+
+| Trial | Noise | Echo | Still playing | Stopped | Speech start to silence | Via | False stops before |
+|---|---|---|---|---|---|---|---|
+| barge_hinglish | quiet | no | yes | yes | 241 ms | vad | 0 |
+| barge_marathi | quiet | no | yes | yes | 252 ms | vad | 0 |
+| barge_english | quiet | no | yes | yes | 370 ms | vad | 0 |
+| barge_hinglish | 10 dB | no | yes | yes | 418 ms | vad | 0 |
+| barge_marathi | 10 dB | no | yes | yes | 371 ms | vad | 0 |
+| barge_english | 10 dB | no | yes | NO |  |  | 0 |
+| barge_hinglish | 5 dB | no | yes | yes | 1415 ms | vad | 0 |
+| barge_marathi | 5 dB | no | yes | yes | 445 ms | vad | 0 |
+| barge_english | 5 dB | no | yes | NO |  |  | 0 |
+| barge_hinglish | 0 dB | no | yes | NO |  |  | 0 |
+| barge_marathi | 0 dB | no | yes | yes | 742 ms | vad | 0 |
+| barge_english | 0 dB | no | yes | NO |  |  | 0 |
+| noise only | 10 dB | no |  | - |  |  | 0 |
+| noise only | 10 dB | yes |  | - |  |  | 0 |
+| noise only | 5 dB | no |  | - |  |  | 0 |
+| noise only | 5 dB | yes |  | - |  |  | 0 |
+| noise only | 0 dB | no |  | - |  |  | 0 |
+| noise only | 0 dB | yes |  | - |  |  | 0 |
+

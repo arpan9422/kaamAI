@@ -1,0 +1,13 @@
+Starting bench server (test database), dock noise at 5 dB SNR…
+  PASS  1. Dispatch with correction (40 -> 45)       Dispatch 45 carton Glucose Biscuits (carton of 48) for order 4521 (Sharma Traders) to Pune. Value Rs 21,600.  (reply audio 1912 ms)
+  FAIL  2. 'Haan, kar do' saves it                   not committed  (reply audio 3957 ms)
+  FAIL  3. Repeat is blocked as a duplicate          [{'ok': True, 'status': 'needs_confirmation', 'pending_action_id': 2, 'read_back': 'Dispatch 45 carton Glucose Biscuits (carton of 48) for o  (reply audio 1955 ms)
+  FAIL  4. Rs 61,500 dispatch flagged for approval   [{'ok': False, 'status': 'not_found', 'error': 'Order 4522K not found.'}]  (reply audio 1888 ms)
+  FAIL  5. Yes sends it to the manager               not sent
+  FAIL  6. Manager approves; floor phone says so     
+  PASS  7. Marathi stock question                    40 bags  (reply audio 2216 ms)
+  PASS  8. Marathi goods-in, costlier than last time Add 20 bag Toor Dal 25 kg bag to stock from Shri Traders at Rs 3,000 per bag, total Rs 60,000. That is 11% costlier than last time (Rs 2,706 from Shree Traders,
+  PASS  9. Manager barges in; reply stops, answers profit reply stopped 325 ms after Anil started talking; get_profit called=True  (reply audio 2167 ms)
+
+4/9 beats passed at 5 dB SNR.
+Tokens for one shipment (request with correction + read-back + yes + saved): {'in_text': 8859, 'in_audio': 708, 'out_audio': 171, 'in_total': 11971, 'out_total': 216}

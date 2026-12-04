@@ -68,6 +68,35 @@ manager. Change or remove them before real use.
 - `cd backend; .venv\Scripts\python -m scripts.live_smoke` — drives the real Gemini Live session with typed
   turns: dispatch order 4521 → read-back → "haan" → committed.
 
+## Deploy to Google Cloud
+
+`infra/deploy.ps1` sets up everything in one region (default `asia-south1`, Mumbai):
+
+| Piece | What runs there |
+|---|---|
+| Cloud Run service `kaamai` | One container (`Dockerfile`): the API, the `/ws/voice` socket and the built web app, all on one HTTPS origin. Min and max are 1 instance, because live dashboard events fan out in-process. |
+| Cloud SQL `kaamai-db` | Postgres 16 for the records, audit log and conversation memory |
+| Memorystore `kaamai-redis` | Redis for live voice-session state, reached over the default VPC |
+| Cloud Storage `<project>-kaamai-uploads` | Bill photos, mounted into the container at `/mnt/uploads` |
+| Secret Manager | `DATABASE_URL`, `GEMINI_API_KEY` (copied from `backend/.env`), `AUTH_SECRET` (generated) |
+| Cloud Run job `kaamai-seed` | Migrations and demo data |
+
+```powershell
+./infra/deploy.ps1 -Project <your-project-id>
+```
+
+Redeploy after a code change:
+
+```powershell
+./infra/deploy.ps1 -Project <your-project-id> -Step deploy
+```
+
+Reset the demo data, which wipes the database:
+
+```powershell
+./infra/deploy.ps1 -Project <your-project-id> -Step seed
+```
+
 ## How a command flows
 
 1. Mic audio (16 kHz PCM) streams over `/ws/voice` to the backend, which holds the Gemini Live session.

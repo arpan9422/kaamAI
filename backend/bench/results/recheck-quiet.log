@@ -1,0 +1,34 @@
+Preparing speech…
+Starting bench server on :8001 (test database)…
+  ok  hinglish_dispatch   quiet free audio 2048 ms  needs_confirmation  | Order 4521 ke 40 cartons Pune dispatch karo.
+  ok  hindi_dispatch      quiet free audio 1964 ms  needs_confirmation  | ऑर्डर 4521 के 40 कार्टन पुणे भेज दो।
+  ok  marathi_dispatch    quiet free audio 1898 ms  needs_confirmation  | ऑर्डर 4521 ते 40 कार्टन पुण्याला पाठवा
+  ok  english_dispatch    quiet free audio 2131 ms  needs_confirmation  | Dispatch forty cartons of order 4521 to Pune.
+  ok  hindi_stock         quiet free audio 2255 ms  found RICE-BAS-25  | चावल का स्टॉक कितना बचा है?
+  ok  marathi_stock       quiet free audio 1922 ms  found SUGAR-50  | Sacreta स्टॉक किती आहे?
+  ok  hinglish_payment    quiet free audio 2008 ms  ok  | Sharma Traders से ₹5,000 कैश पेमेंट आया है।
+  ok  marathi_payment     quiet free audio 2622 ms  ok  | पाटील किराणा कडून दहा हजार रुपये रोख मिळाले।
+
+# Voice bench: 2026-12-05 00:02
+
+Model gemini-3.1-flash-live-preview, start-of-speech sensitivity: model default. 8 command runs, 0 barge-in trials. Times are from the end of the worker's speech.
+
+## Commands understood (right tool + right order/product/amount)
+
+| Noise | Mode | English | Hindi | Hinglish | Marathi | All | Reply audio p50 / p95 |
+|---|---|---|---|---|---|---|---|
+| quiet | hands-free | 1/1 | 2/2 | 2/2 | 3/3 | **8/8** | 2028 / 2494 ms |
+
+## Latency (correct runs)
+
+| Stage | p50 | p95 |
+|---|---|---|
+| Worker's words transcribed | 1188 ms | 1592 ms |
+| Tool called (request understood) | 1197 ms | 1667 ms |
+| Tool ran (our server + Postgres) | 69 ms | 101 ms |
+| **First reply audio** | **2028 ms** | **2494 ms** |
+| Reply finished generating | 7453 ms | 10639 ms |
+| First reply audio, hands-free only | 2028 ms | 2494 ms |
+
+Reply audio arrives 3.6x faster than it plays (median), so it streams ahead of playback.
+

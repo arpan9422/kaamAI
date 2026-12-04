@@ -1,0 +1,8 @@
+item,inr,basis
+"Gemini Live, one voice turn (median)",0.99,measured tokens x Google list price
+"Gemini Live, one shipment by voice",3.96,"4 turns: dispatch request + yes, delivery update + yes"
+"Cloud infrastructure, per shipment",2.53,116 USD/month over 3900 shipments
+Total per shipment,6.49,voice + infrastructure
+Monthly: voice,15441,150 shipments/day x 26 days
+Monthly: infrastructure,9860,Cloud Run + Cloud SQL + Memorystore + storage
+Monthly: hands-free mic left open all shift,35802,"6 phones x 9 h, worst case"
