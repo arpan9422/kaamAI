@@ -1,5 +1,9 @@
-"""Reset and seed demo data: employees, products with Hindi/Marathi aliases,
-stock, and open sales orders (incl. order 4521 from the demo script).
+"""Reset and seed demo data: two stores, their people and positions, products with
+Hindi/Marathi aliases, stock, and open sales orders (incl. order 4521 from the demo script).
+
+Store 1 "KaamAI Demo Warehouse" (Pune, code PUNE01) has the full demo. Store 2 "Nashik
+Fresh Mart" (code NASHK2) has its own smaller catalogue and an order also numbered 4521,
+to show that stores never see each other's data.
 
 Run:  python -m seed.seed
 """
@@ -14,17 +18,36 @@ from sqlalchemy import text
 
 from app.auth import hash_pin
 from app.db import SessionLocal, engine
-from app.models import (AuditEvent, Employee, Inventory, LedgerEntry, PendingAction, Product, Purchase, SalesOrder,
-                        SalesOrderLine, Shipment, ShipmentItem)
+from app.models import (AuditEvent, Employee, Inventory, LedgerEntry, Membership, PendingAction, Position, Product,
+                        Purchase, SalesOrder, SalesOrderLine, Shipment, ShipmentItem, Store)
+from app.permissions import BUILT_IN, TEMPLATES
+from app.tenancy import store_scope, unscoped
 
-# Demo sign-ins (simple mode: login ID + PIN). Firebase mode matches users by email.
+# Demo sign-ins for store 1 (floor phones: store code + login ID + PIN; Firebase matches by email).
+# role: "manager" = the first is the Owner, the rest Managers; "employee" = Floor worker.
 # DEMO ONLY: change or remove before any real use.
 EMPLOYEES = [
     # name, role, language, login ID, PIN, email
     ("Ramesh Yadav", "employee", "hinglish", "ramesh", "1111", "ramesh@example.com"),
     ("Sunita Patil", "employee", "marathi", "sunita", "2222", "sunita@example.com"),
     ("Anil Mehta", "manager", "english", "anil", "9999", "anil@example.com"),
+    ("Kavita Joshi", "manager", "marathi", "kavita", "5555", "kavita@example.com"),
 ]
+
+STORES = [
+    # id, code, name, city
+    (1, "PUNE01", "KaamAI Demo Warehouse", "Pune"),
+    (2, "NASHK2", "Nashik Fresh Mart", "Nashik"),
+]
+# Store 2's own people (store code NASHK2).
+STORE2_PEOPLE = [
+    ("Meera Kulkarni", "manager", "marathi", "meera", "7777", "meera@example.com"),
+    ("Raju Pawar", "employee", "hinglish", "raju", "3333", "raju@example.com"),
+]
+# Store 2's smaller catalogue: (sku, on hand). Same SKUs and even the same order number as
+# store 1, so a leak between stores would show at once.
+STORE2_STOCK = [("BISC-GLU", 30), ("RICE-BAS-25", 12), ("SUGAR-50", 25), ("OIL-SUN-15", 18), ("ATTA-10", 40)]
+STORE2_ORDERS = [("4521", "Nashik Kirana Bhandar", "Nashik", [("BISC-GLU", 20), ("SUGAR-50", 5)])]
 
 
 @lru_cache
@@ -103,6 +126,7 @@ HISTORY_CUSTOMERS = [("Kulkarni Stores", "Pune"), ("Shinde Mart", "Satara"), ("D
 SOP_DIR = Path(__file__).with_name("sops")
 
 TABLES = [
+    "invites", "memberships", "positions", "stores",
     "documents", "purchases", "attachments", "audit_events", "approval_tasks", "pending_actions", "ledger_entries", "deliveries",
     "shipment_items", "shipments", "sales_order_lines", "sales_orders", "inventory",
     "products", "employees", "document_chunks",
@@ -117,10 +141,55 @@ async def seed(history: bool = True, sops: bool = True) -> None:
     async with engine.begin() as conn:
         await conn.execute(text(f"TRUNCATE {', '.join(TABLES)} RESTART IDENTITY CASCADE"))
 
+    with unscoped():
+        async with SessionLocal() as db, db.begin():
+            await _stores_and_people(db)
+    with store_scope(1):
+        await _store1(history)
+    with store_scope(2):
+        await _store2()
+    print(f"Seeded {len(STORES)} stores, {len(EMPLOYEES) + len(STORE2_PEOPLE)} people, "
+          f"{len(PRODUCTS)} products, {len(ORDERS)} orders in store 1.")
+    if sops:
+        with store_scope(1):
+            await seed_sops()
+        from app.api.team import _copy_default_sops
+
+        await _copy_default_sops(2)
+
+
+async def _stores_and_people(db) -> None:
+    now = datetime.now(UTC)
+    db.add_all(Store(id=i, code=code, name=name, city=city, settings={}) for i, code, name, city in STORES)
+    await db.flush()
+    await db.execute(text("SELECT setval('stores_id_seq', (SELECT max(id) FROM stores))"))
+    for store_id, people in ((1, EMPLOYEES), (2, STORE2_PEOPLE)):
+        positions = {n: Position(store_id=store_id, name=n, permissions=list(p["permissions"]),
+                                 limits=dict(p["limits"]), is_owner=p.get("is_owner", False), built_in=True)
+                     for n, p in BUILT_IN.items()}
+        sup = TEMPLATES["Supervisor"]
+        positions["Supervisor"] = Position(store_id=store_id, name="Supervisor", permissions=list(sup["permissions"]),
+                                           limits=dict(sup["limits"]))
+        db.add_all(positions.values())
+        await db.flush()
+        owner_given = False
+        for n, r, lang, login, pin, email in people:
+            e = await db.scalar(text("SELECT id FROM employees WHERE email = :e"), {"e": email})
+            if e is None:
+                person = Employee(name=n, preferred_language=lang, email=email)
+                db.add(person)
+                await db.flush()
+                e = person.id
+            if r == "manager" and not owner_given:
+                pos, owner_given = positions["Owner"], True
+            else:
+                pos = positions["Manager" if r == "manager" else "Floor worker"]
+            db.add(Membership(employee_id=e, store_id=store_id, position_id=pos.id, status="active",
+                              login_id=login, pin_hash=_pin_hash(pin), joined_at=now))
+
+
+async def _store1(history: bool) -> None:
     async with SessionLocal() as db, db.begin():
-        db.add_all(Employee(name=n, role=r, preferred_language=lang, login_id=login, pin_hash=_pin_hash(pin),
-                            email=email, permissions=["approve", "undo"] if r == "manager" else [])
-                   for n, r, lang, login, pin, email in EMPLOYEES)
         by_sku: dict[str, Product] = {}
         for sku, name, unit, price, stock, aliases in PRODUCTS:
             p = Product(sku=sku, name=name, unit=unit, unit_price=Decimal(price), aliases=aliases)
@@ -158,9 +227,24 @@ async def seed(history: bool = True, sops: bool = True) -> None:
         if history:
             await _sales_history(db, by_sku, now)
 
-    print(f"Seeded {len(EMPLOYEES)} employees, {len(PRODUCTS)} products, {len(ORDERS)} orders.")
-    if sops:
-        await seed_sops()
+
+async def _store2() -> None:
+    names = {sku: (name, unit, price, aliases) for sku, name, unit, price, _stock, aliases in PRODUCTS}
+    async with SessionLocal() as db, db.begin():
+        by_sku: dict[str, Product] = {}
+        for sku, stock in STORE2_STOCK:
+            name, unit, price, aliases = names[sku]
+            p = Product(sku=sku, name=name, unit=unit, unit_price=Decimal(price), aliases=aliases,
+                        avg_cost=(Decimal(price) * Decimal("0.83")).quantize(Decimal("0.01")))
+            db.add(p)
+            by_sku[sku] = p
+            db.add(Inventory(product=p, location="MAIN", on_hand=stock, reserved=0))
+        await db.flush()
+        for ref, customer, dest, lines in STORE2_ORDERS:
+            order = SalesOrder(order_ref=ref, customer=customer, destination=dest)
+            order.lines = [SalesOrderLine(product_id=by_sku[s].id, quantity=q) for s, q in lines]
+            db.add(order)
+        db.add(LedgerEntry(type="sale", party="Nashik Kirana Bhandar", amount=Decimal(8000), direction="debit"))
 
 
 async def seed_sops() -> None:

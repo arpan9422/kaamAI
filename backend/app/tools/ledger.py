@@ -121,11 +121,7 @@ class ProfitIn(BaseModel):
       "Profit & loss for today, this week or this month: sales, cost of goods, gross and net profit. Managers only.",
       ProfitIn, "low")
 async def get_profit(ctx: ToolContext, db: AsyncSession, args: ProfitIn) -> dict:
-    from app.models import Employee
     from app.pnl import profit_and_loss
-    from app.rules.engine import is_approver
 
-    if not is_approver(await db.get(Employee, ctx.employee_id) if ctx.employee_id else None):
-        return {"ok": False, "status": "blocked", "reason": "not_permitted",
-                "error": "Profit figures are for managers only."}
+    # Who may see profit is checked centrally (see_costs, app/permissions.TOOL_PERMISSION).
     return {"ok": True, **await profit_and_loss(db, args.period)}

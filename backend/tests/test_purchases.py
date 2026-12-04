@@ -172,7 +172,7 @@ async def test_bill_scan_matches_products_and_supplier(api, tmp_path, monkeypatc
     assert dal["match"]["sku"] == "DAL-TOOR-25" and dal["rate"] == 2750
 
 
-async def test_receipt_with_bill_photo(api, tmp_path, monkeypatch):
+async def test_receipt_with_bill_photo(api, mgr_api, tmp_path, monkeypatch):
     monkeypatch.setattr(bills, "upload_dir", lambda: tmp_path)
     up = (await api.post("/api/uploads", files={"file": ("bill.png", b"\x89PNGfake", "image/png")})).json()
     r = (await api.post("/api/ui/tool", json={"employee_id": 1, "tool": "receive_stock", "new_request": True, "args": {
@@ -180,7 +180,7 @@ async def test_receipt_with_bill_photo(api, tmp_path, monkeypatch):
         "attachment_id": up["id"]}})).json()
     assert "Bill photo attached" in r["result"]["read_back"]
     await api.post("/api/ui/confirm", json={"employee_id": 1, "session_id": r["session_id"]})
-    [latest] = (await api.get("/api/purchases", params={"limit": 1})).json()
+    [latest] = (await mgr_api.get("/api/purchases", params={"limit": 1})).json()
     assert latest["bill_url"] == up["url"] and latest["change_pct"] == 1.6
 
 

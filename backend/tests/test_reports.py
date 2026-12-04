@@ -1,7 +1,7 @@
 """Manager quick-query tools."""
 
 from app.tools import execute
-from tests.conftest import user_says
+from tests.conftest import member, user_says
 
 
 async def test_today_summary(ctx):
@@ -30,6 +30,7 @@ async def test_pending_approvals(ctx):
 
 
 async def test_money_owed_both_ways(ctx):
+    ctx.member = await member(3)  # the whole book needs see_money
     r = await execute(ctx, "get_money_owed", {"who": "customers"})
     assert r["total"] == "Rs 1,11,000" and r["parties"][0] == {"name": "Gupta Wholesale", "amount": "Rs 64,000"}
     r = await execute(ctx, "get_money_owed", {"who": "suppliers"})

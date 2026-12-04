@@ -2,11 +2,12 @@ import { apiFetch, withToken } from './auth'
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { AskKaamAI } from './ask'
 import { useScreen } from './screen'
-import { SignupRequests } from './signups'
+import { JoinRequests, TeamPage } from './team'
+import { StorePage } from './store'
 import { PaySupplierSheet, ReceiveSheet, UndoSheet } from './sheets'
 import { useAuth } from './auth'
 import { StockWatch, type StockRow } from './stockwatch'
-import { describe, KIND_LABEL, LiveDot, rupees, Stamp, Timeline, TopBar, type TimelineItem } from './ui'
+import { deskPages, describe, KIND_LABEL, LiveDot, rupees, Stamp, Timeline, TopBar, type TimelineItem } from './ui'
 
 interface Employee {
   id: number
@@ -21,6 +22,8 @@ interface Approval {
   kind: string
   summary: string
   requested_by: string | null
+  /** False when it is above this person's approval limit (they see it, someone else decides). */
+  can_decide?: boolean
 }
 interface ActivityEvent {
   id: number
@@ -53,12 +56,15 @@ const LOW = 20
 const time = (iso: string) => new Date(iso).toLocaleTimeString('en-IN', { hour: '2-digit', minute: '2-digit' })
 const getJSON = <T,>(url: string): Promise<T> => apiFetch(url).then((r) => r.json())
 
-export type DeskPage = 'overview' | 'money' | 'stock' | 'insights' | 'policies'
+export type DeskPage = 'overview' | 'money' | 'stock' | 'insights' | 'policies' | 'team' | 'store'
+export { deskPages }
 
 /** The manager's desk; the page comes from the URL (/manager/:page). */
 export default function Desk({ page }: { page: DeskPage }) {
-  const { user } = useAuth()
+  const { user, can } = useAuth()
   const managerId = user?.id ?? null
+  const seeMoney = can('see_money')
+  const seeCosts = can('see_costs')
   const [employees, setEmployees] = useState<Employee[]>([])
   const [summary, setSummary] = useState<Summary | null>(null)
   const [queue, setQueue] = useState<Approval[]>([])
@@ -81,12 +87,15 @@ export default function Desk({ page }: { page: DeskPage }) {
   decidedRef.current = decided
 
   const refresh = useCallback(async () => {
+    // Only what this position may see; the server refuses the rest anyway.
+    const list = <T,>(url: string, allowed = true): Promise<T[]> =>
+      allowed ? apiFetch(url).then((r) => (r.ok ? r.json() : [])) : Promise.resolve([])
     const [s, q, inv, b, sh] = await Promise.all([
       getJSON<Summary>('/api/summary'),
-      getJSON<Approval[]>('/api/approvals'),
-      getJSON<StockRow[]>('/api/inventory'),
-      getJSON<{ party: string; outstanding: string }[]>('/api/balances'),
-      getJSON<ShipmentRow[]>('/api/shipments?limit=8'),
+      list<Approval>('/api/approvals'),
+      list<StockRow>('/api/inventory'),
+      list<{ party: string; outstanding: string }>('/api/balances', seeMoney),
+      list<ShipmentRow>('/api/shipments?limit=8'),
     ])
     setSummary(s)
     setQueue((prev) => {
@@ -97,7 +106,7 @@ export default function Desk({ page }: { page: DeskPage }) {
     setStock(inv)
     setBalances(b)
     setShipments(sh)
-  }, [])
+  }, [seeMoney])
   useEffect(() => {
     getJSON<Employee[]>('/api/employees').then(setEmployees)
     // (Re)load everything: on first open and whenever the live stream reconnects,
@@ -180,7 +189,7 @@ export default function Desk({ page }: { page: DeskPage }) {
         <div className="h-6" />
         <div className="mt-2 grid gap-x-10 gap-y-10 lg:grid-cols-[minmax(0,7fr)_minmax(0,5fr)]">
           <div className="flex flex-col gap-10">
-            <SignupRequests version={version} />
+            {can('manage_team') && <JoinRequests version={version} />}
             <section aria-label="Waiting for your decision">
               <h2 className="mb-3 flex items-baseline gap-3 text-xl font-semibold">
                 Waiting for you
@@ -241,10 +250,10 @@ export default function Desk({ page }: { page: DeskPage }) {
           <>
         <div className="mt-2 grid gap-x-10 gap-y-10 lg:grid-cols-[minmax(0,6fr)_minmax(0,6fr)]">
           <div className="flex flex-col gap-10">
-            <ProfitAndLoss version={version} />
+            {seeCosts ? <ProfitAndLoss version={version} /> : <p className="text-[17px] text-ink-soft">Profit and costs are not part of your position.</p>}
           </div>
           <div className="flex flex-col gap-10">
-            <section aria-label="Customer balances">
+            {seeMoney && <section aria-label="Customer balances">
               <h2 className="mb-3 text-xl font-semibold">Who owes money</h2>
               <ul className="flex flex-col divide-y divide-ink/10 bg-paper px-4">
                 {balances.map((b) => (
@@ -254,11 +263,11 @@ export default function Desk({ page }: { page: DeskPage }) {
                   </li>
                 ))}
               </ul>
-            </section>
+            </section>}
 
-            <Suppliers version={version} onPay={(supplier) => setPaying({ supplier })} />
+            {seeMoney && <Suppliers version={version} onPay={(supplier) => setPaying({ supplier })} />}
 
-            <RecentPurchases version={version} />
+            {seeCosts && <RecentPurchases version={version} />}
           </div>
         </div>
           </>
@@ -273,7 +282,7 @@ export default function Desk({ page }: { page: DeskPage }) {
             <RecentChanges version={version} names={names} onUndo={(c) => setUndoing({ id: c.id, summary: c.summary })} />
           </div>
           <div className="flex flex-col gap-10">
-            <RecentPurchases version={version} />
+            {seeCosts && <RecentPurchases version={version} />}
 
             <section aria-label="Latest shipments">
               <h2 className="mb-3 text-xl font-semibold">Latest shipments</h2>
@@ -317,6 +326,8 @@ export default function Desk({ page }: { page: DeskPage }) {
         </div>
           </>
         )}
+        {page === 'team' && <TeamPage version={version} />}
+        {page === 'store' && <StorePage />}
         {page === 'policies' && (
           <>
         <div className="max-w-2xl">
@@ -369,7 +380,10 @@ function ApprovalSlip({ a, outcome, onDecide }: { a: Approval; outcome?: 'approv
         <p className="mt-2 text-[16px] text-ink-soft">
           <span className="font-semibold text-ink">Why it needs you:</span> {a.reason}
         </p>
-        {!outcome && (
+        {!outcome && a.can_decide === false && (
+          <p className="mt-4 text-[16px] text-ink-soft">Above your approval limit. Someone with a higher limit decides this one.</p>
+        )}
+        {!outcome && a.can_decide !== false && (
           <div className="mt-4 flex gap-3">
             <button
               disabled={busy}
@@ -815,6 +829,7 @@ interface Change {
 const UNDOABLE = new Set(['create_shipment', 'update_dispatch_status', 'record_delivery', 'record_payment', 'record_expense', 'pay_supplier', 'receive_stock'])
 
 export function RecentChanges({ version, names, onUndo }: { version: number; names: Record<number, string>; onUndo: (c: Change) => void }) {
+  const mayUndo = useAuth().can('undo')
   const [rows, setRows] = useState<Change[]>([])
   useEffect(() => {
     getJSON<Change[]>('/api/pending-actions?status=committed,reversed&limit=40').then((list) =>
@@ -832,7 +847,7 @@ export function RecentChanges({ version, names, onUndo }: { version: number; nam
         <ul className="flex flex-col divide-y divide-ink/10 bg-paper px-4">
           {rows.map((c) => {
             const reversed = c.status === 'reversed'
-            const canUndo = !reversed && c.resolved_at && new Date(c.resolved_at).getTime() > week
+            const canUndo = mayUndo && !reversed && c.resolved_at && new Date(c.resolved_at).getTime() > week
             return (
               <li key={c.id} className="flex items-start justify-between gap-3 py-2.5">
                 <span className="min-w-0">

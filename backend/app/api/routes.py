@@ -15,9 +15,9 @@ from app import approvals, bills, events, knowledge
 from app.analytics import analytics
 from app.db import SessionLocal
 from app.models import (ApprovalTask, Attachment, AuditEvent, Delivery, Document, Employee, Inventory, LedgerEntry,
-                        PendingAction, Product, Purchase, SalesOrder, Shipment, ShipmentItem)
+                        Membership, PendingAction, Product, Purchase, SalesOrder, Shipment, ShipmentItem)
 from app.pnl import period_start, profit_and_loss, signed_total, stock_value
-from app.auth import User, current_user, employee_for, firebase_identity, login_with_pin, manager_only
+from app.auth import User, current_user, login_with_pin, manager_only, requires
 from app.config import get_settings
 from app.rules.engine import outstanding, payable
 from app.tools.inventory import product_brief
@@ -28,6 +28,8 @@ router = APIRouter(prefix="/api", dependencies=[Depends(current_user)])
 open_router = APIRouter(prefix="/api")
 Manager = Annotated[User, Depends(manager_only)]
 Me = Annotated[User, Depends(current_user)]
+SeeMoney = Annotated[User, Depends(requires("see_money"))]
+SeeCosts = Annotated[User, Depends(requires("see_costs"))]
 
 
 @open_router.get("/health")
@@ -36,10 +38,13 @@ async def health() -> dict:
 
 
 @router.get("/employees")
-async def employees(_: Manager) -> list[dict]:
+async def employees(me: Manager) -> list[dict]:
+    """People in this store (names for the desk's feeds)."""
     async with SessionLocal() as db:
-        rows = (await db.scalars(select(Employee).order_by(Employee.id))).all()
-        return [{"id": e.id, "name": e.name, "role": e.role, "language": e.preferred_language} for e in rows]
+        rows = (await db.scalars(select(Membership).where(Membership.store_id == me.store_id)
+                                 .order_by(Membership.employee_id))).all()
+        return [{"id": m.employee_id, "name": m.employee.name, "position": m.position.name,
+                 "language": m.employee.preferred_language, "status": m.status} for m in rows]
 
 
 @router.get("/inventory")
@@ -50,7 +55,7 @@ async def inventory(me: Me) -> list[dict]:
         for r in rows:
             row = {**product_brief(r.product), "location": r.location, "on_hand": r.on_hand,
                    "reserved": r.reserved, "available": r.on_hand - r.reserved}
-            if me.is_manager:  # costs and margins are for managers
+            if me.can("see_costs"):  # costs and margins only for positions that may see them
                 row |= {"avg_cost": str(r.product.avg_cost), "unit_price": str(r.product.unit_price),
                         "value": str(r.product.avg_cost * r.on_hand)}
             out.append(row)
@@ -119,8 +124,8 @@ LOW_STOCK = 20
 
 
 @router.get("/approvals")
-async def get_approvals(_: Manager, status: str = "pending") -> list[dict]:
-    return await approvals.list_approvals(None if status == "all" else status)
+async def get_approvals(me: Manager, status: str = "pending") -> list[dict]:
+    return await approvals.list_approvals(None if status == "all" else status, viewer=me)
 
 
 class DecisionIn(BaseModel):
@@ -130,7 +135,7 @@ class DecisionIn(BaseModel):
 @router.post("/approvals/{approval_id}/decision")
 async def decide(approval_id: int, body: DecisionIn, user: Manager) -> dict:
     try:  # the approver is whoever is signed in, never an id from the request
-        return await approvals.decide(approval_id, user.id, body.approve)
+        return await approvals.decide(approval_id, user, body.approve)
     except approvals.ApprovalError as e:
         raise HTTPException(409, str(e)) from e
 
@@ -167,7 +172,7 @@ async def summary(_: Manager) -> dict:
 
 
 @router.get("/balances")
-async def balances() -> list[dict]:
+async def balances(_: SeeMoney) -> list[dict]:
     async with SessionLocal() as db:
         parties = (await db.scalars(select(LedgerEntry.party).where(LedgerEntry.type == "sale").distinct())).all()
         out = [{"party": p, "outstanding": str(due)} for p in parties if (due := await outstanding(db, p)) != 0]
@@ -175,8 +180,8 @@ async def balances() -> list[dict]:
 
 
 @router.get("/events")
-async def stream(request: Request, _: Manager) -> StreamingResponse:
-    q = events.subscribe()
+async def stream(request: Request, me: Manager) -> StreamingResponse:
+    q = events.subscribe(me.store_id)
 
     async def gen():
         try:
@@ -197,7 +202,7 @@ async def stream(request: Request, _: Manager) -> StreamingResponse:
 # ---------------------------------------------------------------- purchases, P&L, bills
 
 @router.get("/pnl")
-async def pnl(_: Manager, period: str = "today") -> dict:
+async def pnl(_: SeeCosts, period: str = "today") -> dict:
     if period not in ("today", "week", "month", "30d"):
         raise HTTPException(400, "period is today, week, month or 30d")
     async with SessionLocal() as db:
@@ -205,7 +210,7 @@ async def pnl(_: Manager, period: str = "today") -> dict:
 
 
 @router.get("/purchases")
-async def purchases(limit: int = 20, sku: str | None = None) -> list[dict]:
+async def purchases(_: SeeCosts, limit: int = 20, sku: str | None = None) -> list[dict]:
     async with SessionLocal() as db:
         q = select(Purchase).join(Product).order_by(Purchase.created_at.desc(), Purchase.id.desc()).limit(limit)
         if sku:
@@ -226,7 +231,7 @@ async def purchases(limit: int = 20, sku: str | None = None) -> list[dict]:
 
 
 @router.get("/payables")
-async def payables() -> list[dict]:
+async def payables(_: SeeMoney) -> list[dict]:
     async with SessionLocal() as db:
         names = (await db.scalars(select(LedgerEntry.party).where(LedgerEntry.type == "purchase").distinct())).all()
         out = [{"supplier": n, "we_owe": str(await payable(db, n))} for n in names]
@@ -302,6 +307,7 @@ async def get_analytics(_: Manager, days: int = 14) -> dict:
 # ---------------------------------------------------------------- sign-in
 
 class LoginIn(BaseModel):
+    store_code: str = ""
     login_id: str
     pin: str
 
@@ -318,102 +324,20 @@ async def auth_config() -> dict:
 
 @open_router.post("/auth/login")
 async def login(body: LoginIn) -> dict:
+    """Floor-phone sign-in: store code + login ID + PIN."""
     if get_settings().auth_mode not in ("simple", "both"):
         raise HTTPException(400, "Sign in with Firebase on this server.")
-    user, token = await login_with_pin(body.login_id, body.pin)
-    return {"token": token, "user": {"id": user.id, "name": user.name, "role": user.role}}
+    member, token = await login_with_pin(body.store_code, body.login_id, body.pin)
+    return {"token": token, "store_id": member.store_id, "user": member_json(member)}
+
+
+def member_json(m: User) -> dict:
+    return {"id": m.employee_id, "name": m.name, "role": m.role, "desk": m.is_manager, "store_id": m.store_id,
+            "store_name": m.store_name, "position": m.position, "is_owner": m.is_owner,
+            "permissions": sorted(m.permissions | ({"*"} if m.is_owner else set())),
+            "limits": {k: str(v) for k, v in m.limits.items()}, "language": m.language}
 
 
 @open_router.get("/auth/me")
 async def me(user: Me) -> dict:
-    return {"id": user.id, "name": user.name, "role": user.role}
-
-
-# ---------------------------------------------------------------- Firebase sign-up
-
-LANGUAGES = ("hinglish", "hindi", "marathi", "english")
-
-
-def _firebase_on() -> None:
-    if get_settings().auth_mode not in ("firebase", "both"):
-        raise HTTPException(400, "Firebase sign-in is off on this server.")
-
-
-def _bearer(authorization: str | None) -> str | None:
-    return authorization[7:] if authorization and authorization.lower().startswith("bearer ") else None
-
-
-@open_router.get("/auth/account")
-async def firebase_account(authorization: str | None = Header(None)) -> dict:
-    """Where a Firebase sign-in stands: no KaamAI account yet, waiting, rejected or active."""
-    _firebase_on()
-    who = await firebase_identity(_bearer(authorization))
-    async with SessionLocal() as db, db.begin():
-        e = await employee_for(who, db)
-        if e is None:
-            return {"state": "none", "email": who.email, "name": who.name}
-        state = e.signup_status or ("active" if e.active else "disabled")
-        return {"state": state, "email": who.email, "name": e.name}
-
-
-class SignupIn(BaseModel):
-    name: str = Field(min_length=2, max_length=120)
-    language: str = "hinglish"
-
-
-@open_router.post("/auth/signup")
-async def firebase_signup(body: SignupIn, authorization: str | None = Header(None)) -> dict:
-    """A new floor worker asks to join. The account waits until a manager approves it."""
-    _firebase_on()
-    who = await firebase_identity(_bearer(authorization))
-    if not who.email:
-        raise HTTPException(400, "This sign-in has no email address. Use email or Google.")
-    lang = body.language if body.language in LANGUAGES else "hinglish"
-    async with SessionLocal() as db, db.begin():
-        e = await employee_for(who, db)
-        if e is not None:
-            if e.signup_status == "rejected":
-                raise HTTPException(403, "A manager turned down this sign-up. Ask them to add you.")
-            return {"state": e.signup_status or "active"}
-        e = Employee(name=body.name.strip(), role="employee", preferred_language=lang, email=who.email,
-                     firebase_uid=who.uid, active=False, signup_status="pending",
-                     signed_up_at=datetime.now(UTC), permissions=[])
-        db.add(e)
-        await db.flush()
-        new = {"id": e.id, "name": e.name, "email": e.email, "language": lang}
-    events.publish({"type": "signup", "employee": new})
-    return {"state": "pending"}
-
-
-@router.get("/signups")
-async def signups(_: Manager) -> list[dict]:
-    async with SessionLocal() as db:
-        rows = (await db.scalars(select(Employee).where(Employee.signup_status == "pending")
-                                 .order_by(Employee.signed_up_at))).all()
-        return [{"id": e.id, "name": e.name, "email": e.email, "language": e.preferred_language,
-                 "at": e.signed_up_at} for e in rows]
-
-
-class SignupDecisionIn(BaseModel):
-    approve: bool
-    role: str = "employee"
-
-
-@router.post("/signups/{employee_id}")
-async def decide_signup(employee_id: int, body: SignupDecisionIn, user: Manager) -> dict:
-    if body.role not in ("employee", "manager"):
-        raise HTTPException(400, "Role must be employee or manager.")
-    async with SessionLocal() as db, db.begin():
-        e = await db.get(Employee, employee_id)
-        if e is None or e.signup_status != "pending":
-            raise HTTPException(404, "No sign-up is waiting with that id.")
-        e.signup_status = None if body.approve else "rejected"
-        e.active = body.approve
-        if body.approve:
-            e.role = body.role
-            e.permissions = ["approve", "undo"] if body.role == "manager" else []
-        db.add(AuditEvent(session_id="desk", actor_id=user.id, tool="decide_signup",
-                          input={"employee_id": employee_id, "approve": body.approve, "role": body.role},
-                          result={"name": e.name, "email": e.email}, status="ok"))
-    events.publish({"type": "signup_decided", "employee_id": employee_id, "approved": body.approve})
-    return {"ok": True, "approved": body.approve}
+    return member_json(user)

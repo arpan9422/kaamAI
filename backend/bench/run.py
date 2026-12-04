@@ -115,7 +115,7 @@ def sign_in(role: str = "employee") -> str:
     from seed.seed import EMPLOYEES
 
     who = next(e for e in EMPLOYEES if e[1] == role)
-    r = httpx.post(f"{API}/api/auth/login", json={"login_id": who[3], "pin": who[4]}, timeout=10)
+    r = httpx.post(f"{API}/api/auth/login", json={"store_code": "PUNE01", "login_id": who[3], "pin": who[4]}, timeout=10)
     r.raise_for_status()
     return r.json()["token"]
 

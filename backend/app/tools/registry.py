@@ -18,6 +18,7 @@ from app import events
 from app.agent.language import detect as detect_language
 from app.db import SessionLocal
 from app.models import AuditEvent
+from app.permissions import PERMISSIONS, TOOL_PERMISSION, Member
 from app.session_state import SessionState
 
 log = logging.getLogger(__name__)
@@ -34,6 +35,8 @@ class ToolContext:
     user_utterance: Callable[[], str] = lambda: ""
     emit: Callable[[dict], Awaitable[None]] | None = None
     extra: dict = field(default_factory=dict)
+    # The caller's position in this store (permissions, limits). None for system work.
+    member: Member | None = None
 
 
 Handler = Callable[[ToolContext, AsyncSession, Any], Awaitable[dict]]
@@ -138,6 +141,12 @@ async def _run(ctx: ToolContext, name: str, args: dict) -> dict:
     except ValidationError as e:
         return {"ok": False, "status": "error", "error": "Invalid arguments",
                 "details": e.errors(include_url=False)}
+
+    needed = TOOL_PERMISSION.get(name)
+    if needed and ctx.member is not None and not any(ctx.member.can(p) for p in needed):
+        return {"ok": False, "status": "blocked", "reason": "not_permitted",
+                "error": f"A {ctx.member.position} can't {PERMISSIONS[needed[0]][1].lower()} here. "
+                         "Say so plainly and suggest asking a manager."}
 
     unsure = getattr(parsed, "uncertain_fields", None)
     if unsure:  # Confidence gate: never act on a guess.

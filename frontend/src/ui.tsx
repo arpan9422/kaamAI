@@ -1,6 +1,6 @@
 // Pieces shared by the floor screen and the manager desk.
 import { useState, type ReactNode } from 'react'
-import { useAuth } from './auth'
+import { useAuth, type User } from './auth'
 import { Link, navigate } from './router'
 import type { PendingAction } from './useVoice'
 
@@ -30,13 +30,29 @@ export const MANAGER_PAGES: [string, string][] = [
   ['stock', 'Stock'],
   ['insights', 'Insights'],
   ['policies', 'Policies'],
+  ['team', 'Team'],
+  ['store', 'Store'],
 ]
+
+const has = (u: User, p: string) => u.is_owner || u.permissions.includes(p)
+
+/** The desk pages this person's position opens. */
+export function deskPages(u: User): string[] {
+  const allowed: Record<string, boolean> = {
+    money: has(u, 'see_money') || has(u, 'see_costs'),
+    team: has(u, 'manage_team'),
+    store: has(u, 'manage_store') || has(u, 'manage_team'),
+  }
+  return MANAGER_PAGES.map(([k]) => k).filter((k) => allowed[k] ?? true)
+}
 
 /** Top bar: where you are (floor or manager), its pages, and who is signed in. */
 export function TopBar({ area, page, right }: { area: 'employee' | 'manager'; page: string; right?: ReactNode }) {
-  const { user, logout } = useAuth()
+  const { user, account, logout, switchStore } = useAuth()
   const [menu, setMenu] = useState(false)
-  const pages = area === 'employee' ? EMPLOYEE_PAGES : MANAGER_PAGES
+  const allowed = user ? deskPages(user) : []
+  const pages = area === 'employee' ? EMPLOYEE_PAGES : MANAGER_PAGES.filter(([k]) => allowed.includes(k))
+  const otherStores = (account?.stores ?? []).filter((s) => s.status === 'active' && s.store_id !== user?.store_id)
   const nav = (
     <nav aria-label={area === 'employee' ? 'Floor pages' : 'Manager pages'} className="flex gap-1 overflow-x-auto">
       {pages.map(([key, label]) => (
@@ -58,11 +74,12 @@ export function TopBar({ area, page, right }: { area: 'employee' | 'manager'; pa
     <header className="sticky top-0 z-20 bg-floor/95 backdrop-blur">
       <div className="mx-auto flex max-w-6xl items-center justify-between gap-4 px-4 pt-2.5 sm:px-6">
         <div className="flex min-w-0 items-center gap-6">
-          <Link to={`/${area}/${pages[0][0]}`} className="flex shrink-0 items-baseline gap-2">
+          <Link to={`/${area}/${pages[0][0]}`} className="flex min-w-0 shrink-0 items-baseline gap-2">
             <span className="font-stencil text-[28px] leading-none tracking-wide">KaamAI</span>
             <span className={`rounded px-1.5 py-0.5 text-[12px] font-bold ${area === 'manager' ? 'bg-stamp text-paper' : 'bg-hazard text-ink'}`}>
-              {area === 'manager' ? 'Manager' : 'Floor'}
+              {area === 'manager' ? 'Desk' : 'Floor'}
             </span>
+            {user && <span className="hidden max-w-[14rem] truncate text-[15px] font-semibold text-ink-soft xl:inline">{user.store_name}</span>}
           </Link>
           <div className="hidden md:block">{nav}</div>
         </div>
@@ -76,7 +93,7 @@ export function TopBar({ area, page, right }: { area: 'employee' | 'manager'; pa
                 aria-haspopup="menu"
                 className="flex items-center gap-2 rounded-full bg-paper py-1 pr-3 pl-1 shadow-[0_1px_0_rgb(28_36_51/0.15)]"
               >
-                <span className={`grid size-8 place-items-center rounded-full text-sm font-semibold text-paper ${user.role === 'manager' ? 'bg-stamp' : 'bg-ink'}`}>
+                <span className={`grid size-8 place-items-center rounded-full text-sm font-semibold text-paper ${user.desk ? 'bg-stamp' : 'bg-ink'}`}>
                   {initials(user.name)}
                 </span>
                 <span className="hidden text-[15px] font-medium sm:inline">{user.name.split(' ')[0]}</span>
@@ -90,9 +107,28 @@ export function TopBar({ area, page, right }: { area: 'employee' | 'manager'; pa
                   <div role="menu" className="absolute right-0 z-40 mt-2 w-60 overflow-hidden rounded-lg bg-paper shadow-xl ring-1 ring-ink/10">
                     <div className="border-b border-ink/10 px-4 py-3">
                       <p className="font-semibold">{user.name}</p>
-                      <p className="text-sm text-ink-soft">{user.role === 'manager' ? 'Manager' : 'Floor staff'}</p>
+                      <p className="text-sm text-ink-soft">{user.position}, {user.store_name}</p>
                     </div>
-                    {user.role === 'manager' && (
+                    {otherStores.length > 0 && (
+                      <div className="border-b border-ink/10 py-1">
+                        <p className="px-4 pt-1.5 text-[13px] font-semibold text-ink-soft">Switch store</p>
+                        {otherStores.map((s) => (
+                          <button
+                            key={s.store_id}
+                            role="menuitem"
+                            onClick={() => {
+                              setMenu(false)
+                              void switchStore(s.store_id).then(() => navigate('/', true))
+                            }}
+                            className="block w-full px-4 py-2 text-left text-[15px] hover:bg-floor"
+                          >
+                            {s.name}
+                            <span className="block text-[13px] text-ink-soft">{s.position}</span>
+                          </button>
+                        ))}
+                      </div>
+                    )}
+                    {user.desk && (
                       <button
                         role="menuitem"
                         onClick={() => {
@@ -102,6 +138,18 @@ export function TopBar({ area, page, right }: { area: 'employee' | 'manager'; pa
                         className="block w-full px-4 py-2.5 text-left text-[15px] hover:bg-floor"
                       >
                         {area === 'manager' ? 'Go to the floor screen' : 'Go to the manager desk'}
+                      </button>
+                    )}
+                    {!account?.pinSession && (
+                      <button
+                        role="menuitem"
+                        onClick={() => {
+                          setMenu(false)
+                          navigate('/stores')
+                        }}
+                        className="block w-full px-4 py-2.5 text-left text-[15px] hover:bg-floor"
+                      >
+                        Add or join a store
                       </button>
                     )}
                     <button

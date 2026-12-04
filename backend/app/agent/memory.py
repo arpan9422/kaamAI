@@ -28,6 +28,8 @@ from langchain_core.messages import (AIMessage, AnyMessage, HumanMessage, Remove
                                      ToolMessage, get_buffer_string)
 from langchain_core.runnables import Runnable
 from langgraph.graph import END, START, StateGraph
+
+from app.permissions import Member  # noqa: F401  (type hints)
 from langgraph.graph.message import add_messages
 from sqlalchemy import select
 
@@ -139,7 +141,11 @@ async def graph():
 
 
 def thread(employee_id: int) -> dict:
-    return {"configurable": {"thread_id": f"employee:{employee_id}"}}
+    """One memory per person per store: what was said in one store stays there."""
+    from app.tenancy import store_or_none
+
+    sid = store_or_none()
+    return {"configurable": {"thread_id": f"store:{sid}:employee:{employee_id}" if sid else f"employee:{employee_id}"}}
 
 
 # ---------------------------------------------------------------- writing
@@ -192,7 +198,7 @@ async def resume_handle(employee_id: int, session_id: str) -> str | None:
 
 # ---------------------------------------------------------------- briefing
 
-async def facts(employee: Employee, session_id: str | None = None) -> list[str]:
+async def facts(employee: "Member", session_id: str | None = None) -> list[str]:
     """What is true right now for this person, straight from the database."""
     out: list[str] = []
     since = datetime.now(UTC) - timedelta(hours=24)
@@ -222,16 +228,19 @@ async def facts(employee: Employee, session_id: str | None = None) -> list[str]:
             state = "packed, not yet dispatched" if s.status == "created" else "on the way"
             out.append(f"Shipment {s.id}{f' (order {s.order_ref})' if s.order_ref else ''} to {s.destination} is {state}: {what}")
 
-        if employee.role == "manager":
-            pending = (await db.execute(select(ApprovalTask, PendingAction).join(PendingAction)
-                                        .where(ApprovalTask.status == "pending").order_by(ApprovalTask.id))).all()
+        if employee.can("approve"):
+            from app.rules.engine import action_value, is_approver
+
+            rows = (await db.execute(select(ApprovalTask, PendingAction).join(PendingAction)
+                                     .where(ApprovalTask.status == "pending").order_by(ApprovalTask.id))).all()
+            pending = [(t, pa) for t, pa in rows if is_approver(employee, action_value(pa.kind, pa.payload or {}))]
             if pending:
                 top = "; ".join(pa.summary for _, pa in pending[:3])
                 out.append(f"{len(pending)} request(s) are waiting for your approval: {top}")
     return out
 
 
-async def briefing(employee: Employee, session_id: str | None = None) -> str:
+async def briefing(employee: "Member", session_id: str | None = None) -> str:
     """Context for the start of a session: facts (true now) and memory (what was said)."""
     lines = ["CONTEXT AT THE START OF THIS SESSION"]
     now = await facts(employee, session_id)

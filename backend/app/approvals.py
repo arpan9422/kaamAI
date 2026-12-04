@@ -9,7 +9,9 @@ from sqlalchemy import select
 from app import events
 from app.db import SessionLocal
 from app.models import ApprovalTask, AuditEvent, Employee, PendingAction
-from app.rules.engine import evaluate, is_approver
+from app.auth import load_member
+from app.permissions import Member
+from app.rules.engine import action_value, evaluate, is_approver
 from app.session_state import SessionState
 from app.tools.pending import EXECUTORS, emit_action
 from app.tools.registry import ToolContext
@@ -19,7 +21,8 @@ class ApprovalError(Exception):
     pass
 
 
-async def list_approvals(status: str | None = "pending", limit: int = 30) -> list[dict]:
+async def list_approvals(status: str | None = "pending", limit: int = 30, viewer: Member | None = None) -> list[dict]:
+    """Approval requests in this store. With a viewer, each says whether they may decide it."""
     async with SessionLocal() as db:
         q = (select(ApprovalTask, PendingAction, Employee)
              .join(PendingAction, PendingAction.id == ApprovalTask.pending_action_id)
@@ -30,11 +33,13 @@ async def list_approvals(status: str | None = "pending", limit: int = 30) -> lis
         rows = (await db.execute(q)).all()
         return [{"id": t.id, "status": t.status, "reason": t.reason, "created_at": t.created_at,
                  "decided_at": t.decided_at, "kind": pa.kind, "summary": pa.summary,
-                 "requested_by": e.name if e else None, "result": pa.result}
+                 "requested_by": e.name if e else None, "result": pa.result,
+                 "value": str(action_value(pa.kind, pa.payload or {})),
+                 "can_decide": viewer is None or is_approver(viewer, action_value(pa.kind, pa.payload or {}))}
                 for t, pa, e in rows]
 
 
-async def decide(approval_id: int, approver_id: int, approve: bool) -> dict:
+async def decide(approval_id: int, approver: Member, approve: bool) -> dict:
     live = None
     async with SessionLocal() as db, db.begin():
         task = await db.get(ApprovalTask, approval_id, with_for_update=True)
@@ -42,17 +47,17 @@ async def decide(approval_id: int, approver_id: int, approve: bool) -> dict:
             raise ApprovalError("No such approval request.")
         if task.status != "pending":
             raise ApprovalError(f"This request was already {task.status}.")
-        approver = await db.get(Employee, approver_id)
-        if not is_approver(approver):
-            raise ApprovalError("Only a manager can approve or reject.")
         pa = await db.get(PendingAction, task.pending_action_id, with_for_update=True)
-        requester = await db.get(Employee, pa.employee_id) if pa.employee_id else None
+        if not is_approver(approver, action_value(pa.kind, pa.payload or {})):
+            raise ApprovalError(f"A {approver.position} can't decide this one; it is above their approval limit."
+                                if approver.can("approve") else f"A {approver.position} can't approve requests.")
+        requester = await load_member(db, pa.employee_id)
 
         live = events.live_sessions.get(pa.session_id)
         ctx = ToolContext(session_id=pa.session_id, employee_id=pa.employee_id,
                           state=SessionState(pa.session_id), emit=live.emit if live else None)
         now = datetime.now(UTC)
-        task.approver_id, task.decided_at = approver.id, now
+        task.approver_id, task.decided_at = approver.employee_id, now
 
         if approve:
             decision = await evaluate(db, pa.kind, pa.payload, requester, approved=True)
@@ -69,14 +74,14 @@ async def decide(approval_id: int, approver_id: int, approve: bool) -> dict:
             result = {"ok": True, "status": "rejected"}
             task.status, pa.status = "rejected", "cancelled"
         pa.result, pa.resolved_at = result, now
-        audit = AuditEvent(session_id=pa.session_id, actor_id=approver.id,
+        audit = AuditEvent(session_id=pa.session_id, actor_id=approver.employee_id,
                            tool="approve_action" if approve else "reject_action",
                            input={"approval_id": task.id, "pending_action_id": pa.id},
                            result=result, status="ok" if result.get("ok") else "blocked")
         db.add(audit)
         await db.flush()
         activity = {"type": "activity", "id": audit.id, "at": audit.created_at, "session_id": pa.session_id,
-                    "employee_id": approver.id, "tool": audit.tool, "args": audit.input, "result": result,
+                    "employee_id": approver.employee_id, "tool": audit.tool, "args": audit.input, "result": result,
                     "status": audit.status}
         summary, status, kind = pa.summary, task.status, pa.kind
         await emit_action(ctx, pa, result=result, approval_id=task.id, approver=approver.name)

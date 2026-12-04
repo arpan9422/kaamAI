@@ -25,17 +25,7 @@ duplicate_window_minutes: 30   # same order + same items inside this window = du
 
 expense_categories: [fuel, labour, transport, packaging, loading, maintenance, other]
 
-# Which roles may request each kind of action. Approvers skip approval limits.
-permissions:
-  create_order: [employee, manager]   # floor staff may ask; a manager approves (below)
-  create_shipment: [employee, manager]
-  update_dispatch_status: [employee, manager]
-  record_delivery: [employee, manager]
-  record_payment: [employee, manager]
-  record_expense: [employee, manager]
-  receive_stock: [employee, manager]
-  pay_supplier: [manager]          # money going out to suppliers: managers only
-  undo_transaction: [manager]      # reversing anything saved: managers only
+# Who may do what is set per store, by position (app/permissions.py; the owner edits
+# positions on the Team page). Limits above are the defaults a store or position overrides.
 
 undo_window_days: 7                # older actions are corrected with a new entry instead
-approver_roles: [manager]

@@ -1,16 +1,16 @@
-"""Who is calling. One switch (AUTH_MODE):
+"""Who is calling, and in which store. One switch (AUTH_MODE):
 
-- simple   : login ID + 4-6 digit PIN (hashed with PBKDF2); the server issues a signed
-             token (HS256) valid for one shift.
+- simple   : store code + login ID + 4-6 digit PIN (hashed with PBKDF2); the server issues a
+             signed token (HS256) valid for one shift, for that store only.
 - firebase : the app signs in with Firebase Auth (email/password or Google); the server
-             verifies the Firebase ID token and maps it to an employee by uid, then email.
+             verifies the Firebase ID token and finds the person by uid, then email.
 - both     : either kind of token works (Firebase for everyone, PINs for shared floor phones).
 
-Anyone can sign up with Firebase, but the account waits ("pending") until a manager
-approves it; until then it can reach only the sign-up endpoints.
-
-Either way the server decides who the employee is from the token; IDs sent by the
-browser are never trusted."""
+A token says who the person is. The store comes from the `X-Store` header (or `?store=`
+for the voice socket and live feed; a PIN token is tied to its store). The person's
+membership in that store must be active, checked on every request, so taking someone's
+access away works at once. IDs sent by the browser are never trusted on their own.
+"""
 
 import asyncio
 import base64
@@ -27,25 +27,25 @@ from sqlalchemy import func, select
 
 from app.config import get_settings
 from app.db import SessionLocal
-from app.models import Employee
+from app.models import Employee, Membership, Store
+from app.permissions import Member, resolve_limits
+from app.tenancy import set_store
 
 log = logging.getLogger(__name__)
 PBKDF2_ROUNDS = 200_000
 
+# Kept for imports elsewhere: the caller in a store.
+User = Member
+
 
 @dataclass(frozen=True)
-class User:
-    id: int
+class Person:
+    """Who signed in, before choosing a store."""
+
+    id: int | None          # None: a Firebase account with no KaamAI person yet
     name: str
-    role: str
-
-    @property
-    def is_manager(self) -> bool:
-        return self.role == "manager"
-
-
-def _user(e: Employee) -> User:
-    return User(id=e.id, name=e.name, role=e.role)
+    email: str
+    pin_store: int | None = None  # a PIN token only works in its own store
 
 
 # ---------------------------------------------------------------- PINs
@@ -65,23 +65,30 @@ def verify_pin(pin: str, stored: str | None) -> bool:
         return False
 
 
-# ---------------------------------------------------------------- simple-mode tokens
-
-def make_token(user: User) -> str:
+def make_token(employee_id: int, store_id: int) -> str:
     s = get_settings()
     now = datetime.now(UTC)
-    return jwt.encode({"sub": str(user.id), "role": user.role, "iat": now,
+    return jwt.encode({"sub": str(employee_id), "st": store_id, "iat": now,
                        "exp": now + timedelta(hours=s.token_hours)}, s.auth_secret, algorithm="HS256")
 
 
-async def login_with_pin(login_id: str, pin: str) -> tuple[User, str]:
+async def login_with_pin(store_code: str, login_id: str, pin: str) -> tuple[Member, str]:
     async with SessionLocal() as db:
-        e = await db.scalar(select(Employee).where(func.lower(Employee.login_id) == login_id.strip().lower()))
-    # Same message either way, so a wrong ID and a wrong PIN look alike.
-    if not e or not e.active or not verify_pin(pin, e.pin_hash):
-        raise HTTPException(401, "That login ID and PIN don't match.")
-    user = _user(e)
-    return user, make_token(user)
+        q = select(Membership).join(Store, Store.id == Membership.store_id).where(
+            func.lower(Membership.login_id) == login_id.strip().lower())
+        if store_code.strip():
+            m = await db.scalar(q.where(func.upper(Store.code) == store_code.strip().upper()))
+        else:
+            # No store code: fine when the login ID is used in only one store.
+            found = (await db.scalars(q.limit(2))).all()
+            if len(found) > 1:
+                raise HTTPException(401, "Enter your store code too: that login ID is used in more than one store.")
+            m = found[0] if found else None
+        # Same message whatever was wrong, so a wrong code, ID or PIN look alike.
+        if not m or m.status != "active" or not verify_pin(pin, m.pin_hash):
+            raise HTTPException(401, "That store code, login ID and PIN don't match.")
+        member = await member_from(db, m)
+    return member, make_token(member.employee_id, member.store_id)
 
 
 # ---------------------------------------------------------------- Firebase
@@ -122,26 +129,22 @@ async def firebase_identity(id_token: str | None) -> FirebaseIdentity:
                             name=claims.get("name") or "", email_verified=bool(claims.get("email_verified")))
 
 
-async def employee_for(who: FirebaseIdentity, db) -> Employee | None:
-    """The employee this Firebase account belongs to: by uid, else by email (linking it)."""
+async def employee_for(who: FirebaseIdentity, db, *, create: bool = False, name: str = "",
+                       language: str | None = None) -> Employee | None:
+    """The person behind this Firebase account: by uid, else by email (linking it).
+    With create=True a new person is made (when they start or join a store)."""
     e = await db.scalar(select(Employee).where(Employee.firebase_uid == who.uid))
     if e is None and who.email:
         e = await db.scalar(select(Employee).where(func.lower(Employee.email) == who.email,
                                                    Employee.firebase_uid.is_(None)))
         if e is not None:
             e.firebase_uid = who.uid  # link on first sign-in
+    if e is None and create:
+        e = Employee(name=(name or who.name or who.email.split("@")[0]).strip(), email=who.email or None,
+                     firebase_uid=who.uid, preferred_language=language or "hinglish")
+        db.add(e)
+        await db.flush()
     return e
-
-
-async def _firebase_user(id_token: str) -> User:
-    who = await firebase_identity(id_token)
-    async with SessionLocal() as db, db.begin():
-        e = await employee_for(who, db)
-        if e is not None and e.signup_status == "pending":
-            raise HTTPException(403, "Your account is waiting for a manager's approval.")
-        if e is None or not e.active:
-            raise HTTPException(403, f"No active KaamAI employee is set up for {who.email or 'this account'}.")
-        return _user(e)
 
 
 def is_firebase_token(token: str) -> bool:
@@ -154,12 +157,15 @@ def is_firebase_token(token: str) -> bool:
 
 # ---------------------------------------------------------------- resolving the caller
 
-async def user_from_token(token: str | None) -> User:
+async def person_from_token(token: str | None) -> Person:
     if not token:
         raise HTTPException(401, "Please sign in.")
     s = get_settings()
     if s.auth_mode == "firebase" or (s.auth_mode == "both" and is_firebase_token(token)):
-        return await _firebase_user(token)
+        who = await firebase_identity(token)
+        async with SessionLocal() as db, db.begin():
+            e = await employee_for(who, db)
+        return Person(id=e.id if e else None, name=e.name if e else who.name, email=who.email)
     try:
         claims = jwt.decode(token, s.auth_secret, algorithms=["HS256"])
     except jwt.ExpiredSignatureError as e:
@@ -168,26 +174,117 @@ async def user_from_token(token: str | None) -> User:
         raise HTTPException(401, "Please sign in.") from e
     async with SessionLocal() as db:
         emp = await db.get(Employee, int(claims["sub"]))
-    if not emp or not emp.active:
-        raise HTTPException(401, "This account is not active.")
-    return _user(emp)
+    if not emp or "st" not in claims:
+        raise HTTPException(401, "Please sign in.")
+    return Person(id=emp.id, name=emp.name, email=emp.email or "", pin_store=int(claims["st"]))
+
+
+async def member_from(db, m: Membership) -> Member:
+    from app.rules.engine import rules
+
+    pos, store = m.position, m.store
+    return Member(employee_id=m.employee_id, name=m.employee.name, store_id=m.store_id, store_name=store.name,
+                  membership_id=m.id, position=pos.name, permissions=frozenset(pos.permissions or []),
+                  is_owner=pos.is_owner, language=m.employee.preferred_language,
+                  limits=resolve_limits(pos.limits, store.settings, rules()["approval_limits"]))
+
+
+async def load_member(db, employee_id: int | None) -> Member | None:
+    """A person's membership in the current store, whatever its status (for re-checking
+    a request someone made earlier, e.g. when a manager approves it)."""
+    from app.tenancy import store_or_none
+
+    sid = store_or_none()
+    if not employee_id or sid is None:
+        return None
+    m = await db.scalar(select(Membership).where(Membership.employee_id == employee_id, Membership.store_id == sid))
+    return await member_from(db, m) if m else None
+
+
+async def member_in(person: Person, store_id: int | None) -> Member:
+    """The person's active membership in the store (or their only store if none was named)."""
+    if person.id is None:
+        raise HTTPException(403, "Start a store or join one first.")
+    if person.pin_store is not None:
+        if store_id is not None and store_id != person.pin_store:
+            raise HTTPException(403, "This sign-in is for another store.")
+        store_id = person.pin_store
+    async with SessionLocal() as db, db.begin():
+        q = select(Membership).where(Membership.employee_id == person.id)
+        if store_id is not None:
+            m = await db.scalar(q.where(Membership.store_id == store_id))
+        else:
+            mine = (await db.scalars(q)).all()
+            active = [x for x in mine if x.status == "active"]
+            if len(active) > 1:
+                raise HTTPException(409, "Choose a store first.")
+            if not active and not mine:
+                raise HTTPException(403, "Start a store or join one first.")
+            # One active store; or none, and the first request's status explains why below.
+            m = active[0] if active else next((x for x in mine if x.status == "pending"), mine[0])
+        if m is None:
+            raise HTTPException(403, "You are not part of this store.")
+        if m.status == "pending":
+            raise HTTPException(403, "Your request to join is waiting for a manager's approval.")
+        if m.status != "active":
+            raise HTTPException(403, "You no longer have access to this store. Ask the owner.")
+        now = datetime.now(UTC)
+        if not m.last_seen_at or now - m.last_seen_at > timedelta(minutes=5):
+            m.last_seen_at = now
+        member = await member_from(db, m)
+    set_store(member.store_id)
+    return member
+
+
+def _bearer(authorization: str | None) -> str | None:
+    return authorization[7:] if authorization and authorization.lower().startswith("bearer ") else None
+
+
+def _store_param(value: str | None) -> int | None:
+    if value in (None, ""):
+        return None
+    try:
+        return int(value)
+    except ValueError as e:
+        raise HTTPException(400, "Bad store id.") from e
+
+
+async def current_person(authorization: str | None = Header(None),
+                         token: str | None = Query(None, include_in_schema=False)) -> Person:
+    return await person_from_token(_bearer(authorization) or token)
 
 
 async def current_user(authorization: str | None = Header(None),
-                       token: str | None = Query(None, include_in_schema=False)) -> User:
-    """Bearer header; `?token=` for things a browser can't add headers to (live feed, images)."""
-    bearer = authorization[7:] if authorization and authorization.lower().startswith("bearer ") else None
-    return await user_from_token(bearer or token)
+                       x_store: str | None = Header(None),
+                       token: str | None = Query(None, include_in_schema=False),
+                       store: str | None = Query(None, include_in_schema=False)) -> Member:
+    """Bearer header; `?token=` and `?store=` for things a browser can't add headers to."""
+    person = await person_from_token(_bearer(authorization) or token)
+    return await member_in(person, _store_param(x_store or store))
 
 
-async def manager_only(user: User = Depends(current_user)) -> User:
-    if not user.is_manager:
-        raise HTTPException(403, "Only a manager can do this.")
-    return user
+def requires(*permissions: str):
+    """Dependency: the caller must hold every one of these permissions in this store."""
+    async def check(member: Member = Depends(current_user)) -> Member:
+        missing = [p for p in permissions if not member.can(p)]
+        if missing:
+            from app.permissions import PERMISSIONS
+            raise HTTPException(403, f"Your position ({member.position}) can't do this: "
+                                     f"{', '.join(PERMISSIONS[p][1].lower() for p in missing)}.")
+        return member
+    return check
 
 
-async def websocket_user(ws: WebSocket) -> User | None:
+async def manager_only(member: Member = Depends(current_user)) -> Member:
+    """The manager desk: anyone whose position approves, runs the team or sees the money."""
+    if not member.is_manager:
+        raise HTTPException(403, "Your position doesn't have the manager desk.")
+    return member
+
+
+async def websocket_user(ws: WebSocket) -> Member | None:
     try:
-        return await user_from_token(ws.query_params.get("token"))
+        person = await person_from_token(ws.query_params.get("token"))
+        return await member_in(person, _store_param(ws.query_params.get("store")))
     except HTTPException:
         return None

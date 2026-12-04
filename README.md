@@ -23,35 +23,60 @@ uv venv --python 3.12; uv pip install -r requirements-dev.txt
 cd frontend; npm install; npm run dev     # http://localhost:5173 -> sign in
 ```
 
-## Sign-in
+## Stores, people and positions
 
-Every page and API call needs a signed-in user; the server works out who you are from the
-token (an employee id sent by the browser is ignored). Floor staff use `/employee/talk`,
-`/employee/shipments`, `/employee/stock`; managers also get `/manager/overview`, `/money`,
-`/stock`, `/insights`, `/policies`. Employees can't open manager pages or call manager APIs.
+KaamAI runs many stores side by side. Each store has its own stock, orders, money, approvals,
+documents and team; nothing crosses between them.
 
-**Simple mode (default, `AUTH_MODE=simple`)**: login ID + PIN. PINs are stored hashed
-(PBKDF2); the server signs a token valid for one shift (`TOKEN_HOURS`, default 12) with
-`AUTH_SECRET`, which must be a long random value outside development.
-Demo logins are defined in `backend/seed/seed.py` (`EMPLOYEES`): two floor staff and one
-manager. Change or remove them before real use.
+- **Stores keep apart by construction.** Every business table has `store_id`. The store for a
+  request (or voice session) is held in a context variable, and SQLAlchemy adds
+  `WHERE store_id = ...` to every query on those tables (`backend/app/tenancy.py`). A query with
+  no store set fails instead of returning everything. `tests/test_isolation.py` seeds two stores
+  with the same SKUs and order numbers and checks screens and voice tools from both sides.
+- **One person, any number of stores.** The same Google or email account can belong to several
+  stores; the top bar switches between them. Each store decides on its own who is in.
+- **Positions instead of fixed roles.** A store starts with Owner, Manager and Floor worker; the
+  owner adds more (Supervisor, Accountant, Driver are one tap) and chooses, per position, what it
+  may do (dispatch, receive stock, record payments, see balances, see costs and profit, approve,
+  undo, manage the team...) and rupee limits: above a limit an action waits for approval, and
+  "approve up to" caps what that position may approve. Position limits beat the store's limits,
+  which beat `backend/app/rules/rules.yaml`.
+- **Guardrails.** A store always keeps an owner; only an owner hands out owner powers; nobody
+  changes their own access; every change is in the audit log. Taking someone's access away works
+  on their next request and closes an open voice call at once.
 
-**Firebase mode (`AUTH_MODE=firebase`)**: email/password through Firebase Auth.
+### Getting people in
 
-1. Firebase console: create (or reuse your GCP) project, then Authentication > Sign-in method >
-   enable **Email/Password**. Add a user for each employee; the email must match
-   `employees.email` (the demo seed uses `@example.com` addresses; set real ones).
-2. Project settings > Your apps > add a **Web app**; copy `frontend/.env.example` to
-   `frontend/.env.local` and fill the `VITE_FIREBASE_*` values. Rebuild the frontend.
-3. Server `.env`: `AUTH_MODE=firebase`, `FIREBASE_PROJECT_ID=<project id>`. For Google
-   credentials, locally set `GOOGLE_APPLICATION_CREDENTIALS` to a service-account JSON
-   (Project settings > Service accounts); on Cloud Run the service account is used automatically.
-4. On first sign-in the server links the Firebase user to the employee by email.
+- **Owner:** sign in with Google or email, then `/start`: store name and city, the floor's
+  language, and optionally a sample catalogue. The Team page then helps invite people.
+- **QR poster or store code:** the Store page prints an A4 poster with a QR code and the store's
+  6-letter code. Scanning it opens `/join/<code>`: sign in, give your name and language, and a
+  manager lets you in from the Team page, choosing your position.
+- **Invite link:** a manager types a name, a phone or email and a position; KaamAI makes a
+  one-time link (valid 7 days) with a "Share on WhatsApp" button. Opening it lets the person
+  straight in.
+- **Shared floor phones:** a manager sets a login ID and PIN for someone on the Team page. On the
+  phone: store code (remembered after the first time), login ID, PIN. PINs are hashed (PBKDF2)
+  and the token lasts one shift (`TOKEN_HOURS`), for that store only.
+
+Demo data (`python -m seed.seed`, which wipes the database): **KaamAI Demo Warehouse, Pune**
+(code `PUNE01`: an owner, a manager, two floor workers) and **Nashik Fresh Mart** (code `NASHK2`:
+an owner and a floor worker). Logins and PINs are in `backend/seed/seed.py`; change or remove
+them before real use.
+
+### Sign-in modes (`AUTH_MODE`)
+
+- `simple`: store code, login ID and PIN only.
+- `firebase`: Firebase Auth (email/password and Google). Set `FIREBASE_PROJECT_ID`,
+  `FIREBASE_API_KEY`, `FIREBASE_AUTH_DOMAIN` and `FIREBASE_APP_ID` in `backend/.env` (the
+  browser reads them from `/api/auth/config`). Locally, point `GOOGLE_APPLICATION_CREDENTIALS`
+  at a service-account JSON; on Cloud Run the service account is used.
+- `both` (recommended): Firebase accounts for everyone, PINs for shared floor phones.
 
 ## Memory and reconnects
 
 - **Voice agent:** one Gemini Live session per conversation, with function calling. Our rules engine and the draft, read-back, confirm steps decide what is saved.
-- **Conversation memory:** a LangGraph graph (`backend/app/agent/memory.py`) with one thread per worker (`employee:<id>`), checkpointed in Postgres (LangGraph's `checkpoints` tables, created on first use).
+- **Conversation memory:** a LangGraph graph (`backend/app/agent/memory.py`) with one thread per worker per store (`store:<store>:employee:<id>`), checkpointed in Postgres (LangGraph's `checkpoints` tables, created on first use).
   - Each finished turn is stored as LangChain messages: what the worker said, each tool call with its result, and the reply.
   - When a thread grows past 30 messages, a `summarize` node condenses the older turns with Gemini, falling back to other models if one is busy.
   - On Linux this uses `AsyncPostgresSaver`. On Windows, psycopg's async mode can't run, so the same tables are used through a thread-backed saver.

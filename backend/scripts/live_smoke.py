@@ -21,7 +21,7 @@ def sign_in() -> str:
     from seed.seed import EMPLOYEES
 
     _, _, _, login_id, pin, _ = EMPLOYEES[0]
-    r = httpx.post(f"{API}/api/auth/login", json={"login_id": login_id, "pin": pin}, timeout=10)
+    r = httpx.post(f"{API}/api/auth/login", json={"store_code": "PUNE01", "login_id": login_id, "pin": pin}, timeout=10)
     r.raise_for_status()
     return r.json()["token"]
 TURNS = ["Order 4521 ke 40 cartons Pune dispatch karo", "haan, kar do"]

@@ -56,7 +56,7 @@ async def _context(body: UiIn, user: User, tapped: bool = False) -> tuple[ToolCo
             await live.emit(ev)
 
     ctx = ToolContext(session_id=session_id, employee_id=user.id, state=state,
-                      emit=emit, extra={"tapped_confirm": tapped})
+                      emit=emit, extra={"tapped_confirm": tapped}, member=user)
     return ctx, collected, live
 
 

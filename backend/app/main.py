@@ -7,7 +7,7 @@ from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import FileResponse
 from fastapi.staticfiles import StaticFiles
 
-from app.api import ui
+from app.api import team, ui
 from app.api.routes import open_router, router
 from app.auth import websocket_user
 from app.config import get_settings
@@ -38,6 +38,7 @@ app.add_middleware(
 app.include_router(open_router)
 app.include_router(router)
 app.include_router(ui.router)
+app.include_router(team.router)
 
 
 @app.websocket("/ws/voice")
@@ -46,7 +47,7 @@ async def ws_voice(ws: WebSocket, greet: bool = True, resume: str | None = None)
     if user is None:
         await ws.close(code=4401, reason="Please sign in.")
         return
-    await voice_session(ws, user.id, greet=greet, resume=resume)
+    await voice_session(ws, user, greet=greet, resume=resume)
 
 
 # Serve the built frontend when present (single Cloud Run service option). Any page path

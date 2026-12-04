@@ -10,7 +10,7 @@ from app.db import SessionLocal
 from app.models import SalesOrder
 from app.session_state import SessionState
 from app.tools import ToolContext, execute
-from tests.conftest import user_says
+from tests.conftest import member, user_says
 
 MANAGER_ID = 3
 
@@ -36,7 +36,7 @@ async def test_employee_order_goes_to_manager_then_gets_a_number(ctx):
     assert await order("4531") is None
 
     [task] = [t for t in await approvals.list_approvals() if "New order" in t["summary"]]
-    d = await approvals.decide(task["id"], approver_id=MANAGER_ID, approve=True)
+    d = await approvals.decide(task["id"], approver=await member(MANAGER_ID), approve=True)
     assert d["status"] == "approved"
     saved = await order("4531")  # seed goes up to 4530
     assert saved and saved.customer == "Sharma Traders" and saved.lines[0].quantity == 60

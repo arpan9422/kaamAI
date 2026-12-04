@@ -28,7 +28,7 @@ from app import events
 from app.agent import memory
 from app.config import get_settings
 from app.db import SessionLocal
-from app.models import Employee
+from app.permissions import Member, describe
 from app.session_state import SessionState
 from app.tools import ToolContext, declarations, execute
 
@@ -40,16 +40,23 @@ MIC_MIME = "audio/pcm;rate=16000"
 LANGUAGE_NAMES = {"marathi": "Marathi", "hindi": "Hindi", "english": "English", "hinglish": "Hinglish (Hindi-English mix)"}
 
 
-def language_name(employee: Employee | None) -> str:
-    return LANGUAGE_NAMES.get((employee.preferred_language if employee else "") or "", "Hinglish (Hindi-English mix)")
+def language_name(employee: Member | None) -> str:
+    return LANGUAGE_NAMES.get((employee.language if employee else "") or "", "Hinglish (Hindi-English mix)")
 
 
-def live_config(employee: Employee | None, briefing: str | None = None,
+def position_note(m: Member | None) -> str:
+    if m is None:
+        return "employee"
+    can = ", ".join(describe(m.permissions)) or "look things up"
+    return f"{m.position} at {m.store_name}; may: {can}"
+
+
+def live_config(employee: Member | None, briefing: str | None = None,
                 handle: str | None = None) -> types.LiveConnectConfig:
     s = get_settings()
     # Read per session so prompt edits apply to the next conversation without a restart.
     prompt = PROMPT_FILE.read_text(encoding="utf-8").format(employee_name=employee.name if employee else "a warehouse employee",
-                           employee_role=employee.role if employee else "employee",
+                           employee_role=position_note(employee),
                            employee_language=language_name(employee))
     if briefing:
         prompt += "\n\n" + briefing
@@ -158,8 +165,10 @@ async def _safe(coro, what: str, default=None, timeout: float = 4.0):
         return default
 
 
-async def voice_session(ws: WebSocket, employee_id: int | None, greet: bool = True,
+async def voice_session(ws: WebSocket, member: Member, greet: bool = True,
                         resume: str | None = None) -> None:
+    """One voice conversation, inside the caller's store (set by auth) and position."""
+    employee_id = member.employee_id
     await ws.accept()
     send_lock = asyncio.Lock()
 
@@ -177,15 +186,14 @@ async def voice_session(ws: WebSocket, employee_id: int | None, greet: bool = Tr
         await ws.close()
         return
 
-    async with SessionLocal() as db:
-        employee = await db.get(Employee, employee_id) if employee_id else None
-    use_memory = settings.memory_enabled and employee is not None
+    employee = member
+    use_memory = settings.memory_enabled
 
     # Reconnecting? Keep the same session (its drafts and "isko" pointers) if it is this person's.
     session_id, handle = None, None
     if resume and employee_id:
         old = SessionState(resume)
-        if await old.get_int("employee_id") == employee_id:
+        if await old.get_int("employee_id") == employee_id and await old.get_int("store_id") == member.store_id:
             session_id, state = resume, old
             if use_memory:
                 handle = await _safe(memory.resume_handle(employee_id, resume), "resume lookup")
@@ -193,12 +201,13 @@ async def voice_session(ws: WebSocket, employee_id: int | None, greet: bool = Tr
         session_id = uuid.uuid4().hex
         state = SessionState(session_id)
         await state.init(employee_id)
+        await state.set(store_id=member.store_id)
     reconnected = session_id == resume
     brief = await _safe(memory.briefing(employee, session_id), "briefing") if use_memory else None
 
     convo = Conversation(state)
     ctx = ToolContext(session_id=session_id, employee_id=employee_id, state=state,
-                      user_utterance=lambda: convo.user_text, emit=emit)
+                      user_utterance=lambda: convo.user_text, emit=emit, member=member)
     background: set[asyncio.Task] = set()
 
     def record(turn: dict) -> None:
@@ -219,7 +228,12 @@ async def voice_session(ws: WebSocket, employee_id: int | None, greet: bool = Tr
         async def say(note: str) -> None:
             await live.send_realtime_input(text=note)
 
-        events.live_sessions[session_id] = events.LiveSession(emit=emit, say=say)
+        async def close(why: str) -> None:
+            await emit({"type": "error", "error": why, "fatal": True})
+            await ws.close(code=4403, reason="access removed")
+
+        events.live_sessions[session_id] = events.LiveSession(emit=emit, say=say, employee_id=employee_id,
+                                                              store_id=member.store_id, close=close)
 
         async def upstream() -> None:
             while True:

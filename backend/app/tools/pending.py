@@ -29,8 +29,13 @@ def executor(kind: str):
     return wrap
 
 
-async def current_employee(ctx: ToolContext, db: AsyncSession) -> Employee | None:
-    return await db.get(Employee, ctx.employee_id) if ctx.employee_id else None
+async def current_employee(ctx: ToolContext, db: AsyncSession):
+    """The caller as a store member (position, permissions, limits)."""
+    if ctx.member is not None:
+        return ctx.member
+    from app.auth import load_member
+
+    return await load_member(db, ctx.employee_id)
 
 
 async def emit_action(ctx: ToolContext | None, pa: PendingAction, **extra) -> None:

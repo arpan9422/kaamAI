@@ -20,34 +20,105 @@ from sqlalchemy import (
 from sqlalchemy.orm import Mapped, mapped_column, relationship
 
 from app.db import Base
+from app.tenancy import SCOPED_TABLES, StoreScoped
 
 
 def _now() -> Mapped[datetime]:
     return mapped_column(DateTime(timezone=True), server_default=func.now())
 
 
+class Store(Base):
+    """One business (warehouse or shop). Everything else belongs to a store."""
+
+    __tablename__ = "stores"
+    id: Mapped[int] = mapped_column(primary_key=True)
+    # Short code people type or scan to join, and floor phones use for PIN sign-in.
+    code: Mapped[str] = mapped_column(String(12), unique=True)
+    name: Mapped[str] = mapped_column(String(160))
+    city: Mapped[str | None] = mapped_column(String(80))
+    address: Mapped[str | None] = mapped_column(Text)
+    phone: Mapped[str | None] = mapped_column(String(30))
+    gstin: Mapped[str | None] = mapped_column(String(20))
+    # Store-wide overrides of rules.yaml: approval_limits, restricted_skus, duplicate_window_minutes...
+    settings: Mapped[dict] = mapped_column(JSON, default=dict)
+    created_by: Mapped[int | None] = mapped_column(ForeignKey("employees.id", use_alter=True))
+    created_at: Mapped[datetime] = _now()
+
+
 class Employee(Base):
+    """A person. What they may do, and where, lives in their memberships."""
+
     __tablename__ = "employees"
     id: Mapped[int] = mapped_column(primary_key=True)
     name: Mapped[str] = mapped_column(String(120))
-    role: Mapped[str] = mapped_column(String(20))  # employee | manager
     preferred_language: Mapped[str] = mapped_column(String(20), default="hinglish")
-    permissions: Mapped[list[str]] = mapped_column(ARRAY(Text), default=list)
-    # Sign-in. Simple mode: login_id + PIN (stored hashed). Firebase mode: matched by email.
-    login_id: Mapped[str | None] = mapped_column(String(60), unique=True)
-    pin_hash: Mapped[str | None] = mapped_column(String(200))
     email: Mapped[str | None] = mapped_column(String(200), unique=True)
+    phone: Mapped[str | None] = mapped_column(String(30))
     firebase_uid: Mapped[str | None] = mapped_column(String(128), unique=True)
-    active: Mapped[bool] = mapped_column(default=True, server_default="true")
-    # Self sign-up with Firebase: "pending" until a manager approves (then None), or "rejected".
-    signup_status: Mapped[str | None] = mapped_column(String(20))
-    signed_up_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
+    created_at: Mapped[datetime] = _now()
 
 
-class Product(Base):
-    __tablename__ = "products"
+class Position(Base):
+    """A job in one store (Owner, Manager, Supervisor...) with what it may do."""
+
+    __tablename__ = "positions"
+    __table_args__ = (UniqueConstraint("store_id", "name"),)
     id: Mapped[int] = mapped_column(primary_key=True)
-    sku: Mapped[str] = mapped_column(String(40), unique=True)
+    store_id: Mapped[int] = mapped_column(ForeignKey("stores.id"), index=True)
+    name: Mapped[str] = mapped_column(String(60))
+    permissions: Mapped[list[str]] = mapped_column(ARRAY(Text), default=list)
+    limits: Mapped[dict] = mapped_column(JSON, default=dict)  # rupees; see app/permissions.LIMITS
+    is_owner: Mapped[bool] = mapped_column(default=False, server_default="false")
+    built_in: Mapped[bool] = mapped_column(default=False, server_default="false")
+
+
+class Membership(Base):
+    """A person in a store: their position and whether they are in."""
+
+    __tablename__ = "memberships"
+    __table_args__ = (UniqueConstraint("employee_id", "store_id"), UniqueConstraint("store_id", "login_id"))
+    id: Mapped[int] = mapped_column(primary_key=True)
+    employee_id: Mapped[int] = mapped_column(ForeignKey("employees.id"), index=True)
+    store_id: Mapped[int] = mapped_column(ForeignKey("stores.id"), index=True)
+    position_id: Mapped[int] = mapped_column(ForeignKey("positions.id"))
+    status: Mapped[str] = mapped_column(String(20), default="active")  # pending | active | revoked | rejected
+    # Floor-phone sign-in for this store: store code + login ID + PIN.
+    login_id: Mapped[str | None] = mapped_column(String(60))
+    pin_hash: Mapped[str | None] = mapped_column(String(200))
+    invited_by: Mapped[int | None] = mapped_column(ForeignKey("employees.id"))
+    requested_at: Mapped[datetime] = _now()
+    joined_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
+    decided_by: Mapped[int | None] = mapped_column(ForeignKey("employees.id"))
+    revoked_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
+    revoked_by: Mapped[int | None] = mapped_column(ForeignKey("employees.id"))
+    last_seen_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
+    employee: Mapped["Employee"] = relationship(lazy="joined", foreign_keys=[employee_id])
+    position: Mapped["Position"] = relationship(lazy="joined")
+    store: Mapped["Store"] = relationship(lazy="joined")
+
+
+class Invite(Base):
+    """A link the owner shares (WhatsApp/SMS): whoever opens it joins already approved."""
+
+    __tablename__ = "invites"
+    id: Mapped[int] = mapped_column(primary_key=True)
+    store_id: Mapped[int] = mapped_column(ForeignKey("stores.id"), index=True)
+    token_hash: Mapped[str] = mapped_column(String(64), unique=True)
+    name: Mapped[str] = mapped_column(String(120))
+    contact: Mapped[str | None] = mapped_column(String(200))  # phone or email, for the owner's reference
+    position_id: Mapped[int] = mapped_column(ForeignKey("positions.id"))
+    created_by: Mapped[int | None] = mapped_column(ForeignKey("employees.id"))
+    created_at: Mapped[datetime] = _now()
+    expires_at: Mapped[datetime] = mapped_column(DateTime(timezone=True))
+    used_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
+    used_by: Mapped[int | None] = mapped_column(ForeignKey("employees.id"))
+
+
+class Product(StoreScoped, Base):
+    __tablename__ = "products"
+    __table_args__ = (UniqueConstraint("store_id", "sku"),)
+    id: Mapped[int] = mapped_column(primary_key=True)
+    sku: Mapped[str] = mapped_column(String(40))
     name: Mapped[str] = mapped_column(String(200))
     # Names people actually say on the floor: Hindi/Marathi words, nicknames.
     aliases: Mapped[list[str]] = mapped_column(ARRAY(Text), default=list)
@@ -57,9 +128,9 @@ class Product(Base):
     avg_cost: Mapped[Decimal] = mapped_column(Numeric(12, 2), default=0, server_default="0")
 
 
-class Inventory(Base):
+class Inventory(StoreScoped, Base):
     __tablename__ = "inventory"
-    __table_args__ = (UniqueConstraint("product_id", "location"),)
+    __table_args__ = (UniqueConstraint("store_id", "product_id", "location"),)
     id: Mapped[int] = mapped_column(primary_key=True)
     product_id: Mapped[int] = mapped_column(ForeignKey("products.id"))
     location: Mapped[str] = mapped_column(String(40), default="MAIN")
@@ -68,17 +139,18 @@ class Inventory(Base):
     product: Mapped[Product] = relationship(lazy="joined")
 
 
-class SalesOrder(Base):
+class SalesOrder(StoreScoped, Base):
     __tablename__ = "sales_orders"
+    __table_args__ = (UniqueConstraint("store_id", "order_ref"),)
     id: Mapped[int] = mapped_column(primary_key=True)
-    order_ref: Mapped[str] = mapped_column(String(40), unique=True)
+    order_ref: Mapped[str] = mapped_column(String(40))
     customer: Mapped[str] = mapped_column(String(200))
     destination: Mapped[str] = mapped_column(String(120))
     status: Mapped[str] = mapped_column(String(20), default="open")
     lines: Mapped[list["SalesOrderLine"]] = relationship(lazy="selectin", back_populates="order")
 
 
-class SalesOrderLine(Base):
+class SalesOrderLine(StoreScoped, Base):
     __tablename__ = "sales_order_lines"
     id: Mapped[int] = mapped_column(primary_key=True)
     order_id: Mapped[int] = mapped_column(ForeignKey("sales_orders.id"))
@@ -88,7 +160,7 @@ class SalesOrderLine(Base):
     product: Mapped[Product] = relationship(lazy="joined")
 
 
-class Shipment(Base):
+class Shipment(StoreScoped, Base):
     __tablename__ = "shipments"
     id: Mapped[int] = mapped_column(primary_key=True)
     order_ref: Mapped[str | None] = mapped_column(String(40), index=True)
@@ -101,7 +173,7 @@ class Shipment(Base):
     items: Mapped[list["ShipmentItem"]] = relationship(lazy="selectin", back_populates="shipment")
 
 
-class ShipmentItem(Base):
+class ShipmentItem(StoreScoped, Base):
     __tablename__ = "shipment_items"
     id: Mapped[int] = mapped_column(primary_key=True)
     shipment_id: Mapped[int] = mapped_column(ForeignKey("shipments.id"))
@@ -115,7 +187,7 @@ class ShipmentItem(Base):
     product: Mapped[Product] = relationship(lazy="joined")
 
 
-class Delivery(Base):
+class Delivery(StoreScoped, Base):
     __tablename__ = "deliveries"
     id: Mapped[int] = mapped_column(primary_key=True)
     shipment_id: Mapped[int] = mapped_column(ForeignKey("shipments.id"))
@@ -126,7 +198,7 @@ class Delivery(Base):
     created_at: Mapped[datetime] = _now()
 
 
-class LedgerEntry(Base):
+class LedgerEntry(StoreScoped, Base):
     __tablename__ = "ledger_entries"
     id: Mapped[int] = mapped_column(primary_key=True)
     # sale | payment | expense | purchase | supplier_payment. A reversal keeps the original
@@ -141,7 +213,7 @@ class LedgerEntry(Base):
     created_at: Mapped[datetime] = _now()
 
 
-class PendingAction(Base):
+class PendingAction(StoreScoped, Base):
     """A drafted write waiting for spoken confirmation (or manager approval)."""
 
     __tablename__ = "pending_actions"
@@ -161,7 +233,7 @@ class PendingAction(Base):
     resolved_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
 
 
-class ApprovalTask(Base):
+class ApprovalTask(StoreScoped, Base):
     __tablename__ = "approval_tasks"
     id: Mapped[int] = mapped_column(primary_key=True)
     pending_action_id: Mapped[int] = mapped_column(ForeignKey("pending_actions.id"))
@@ -172,7 +244,7 @@ class ApprovalTask(Base):
     decided_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
 
 
-class AuditEvent(Base):
+class AuditEvent(StoreScoped, Base):
     """Append-only: every tool call, approval and rollback."""
 
     __tablename__ = "audit_events"
@@ -187,12 +259,13 @@ class AuditEvent(Base):
     created_at: Mapped[datetime] = _now()
 
 
-class Document(Base):
+class Document(StoreScoped, Base):
     """A policy / SOP document the agent can answer from."""
 
     __tablename__ = "documents"
+    __table_args__ = (UniqueConstraint("store_id", "slug"),)
     id: Mapped[int] = mapped_column(primary_key=True)
-    slug: Mapped[str] = mapped_column(String(120), unique=True)
+    slug: Mapped[str] = mapped_column(String(120))
     title: Mapped[str] = mapped_column(String(300))
     filename: Mapped[str | None] = mapped_column(String(300))
     chunks: Mapped[int] = mapped_column(Integer, default=0)
@@ -200,7 +273,7 @@ class Document(Base):
     created_at: Mapped[datetime] = _now()
 
 
-class DocumentChunk(Base):
+class DocumentChunk(StoreScoped, Base):
     """A passage of an SOP with its embedding. Embeddings are plain float arrays ranked in
     Python: instant at SOP scale; move to pgvector if the library grows to many thousands."""
 
@@ -213,7 +286,7 @@ class DocumentChunk(Base):
     embedding: Mapped[list[float] | None] = mapped_column(ARRAY(Float))
 
 
-class Attachment(Base):
+class Attachment(StoreScoped, Base):
     """An uploaded file, e.g. a photo of a supplier's bill."""
 
     __tablename__ = "attachments"
@@ -227,7 +300,7 @@ class Attachment(Base):
     created_at: Mapped[datetime] = _now()
 
 
-class Purchase(Base):
+class Purchase(StoreScoped, Base):
     """Stock received from a supplier, at a known rate."""
 
     __tablename__ = "purchases"
@@ -244,3 +317,6 @@ class Purchase(Base):
     created_at: Mapped[datetime] = _now()
     reversed_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
     product: Mapped[Product] = relationship(lazy="joined")
+
+
+SCOPED_TABLES.update(m.__tablename__ for m in StoreScoped.__subclasses__())

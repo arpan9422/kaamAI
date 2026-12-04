@@ -197,7 +197,7 @@ async def main() -> None:
 
         def token(i: int) -> str:
             e = EMPLOYEES[i]
-            return httpx.post(f"{API}/api/auth/login", json={"login_id": e[3], "pin": e[4]}, timeout=10).json()["token"]
+            return httpx.post(f"{API}/api/auth/login", json={"store_code": "PUNE01", "login_id": e[3], "pin": e[4]}, timeout=10).json()["token"]
         ramesh, sunita, anil = token(0), token(1), token(2)
 
         async with Mic(ramesh, bed, args.snr, 1, hold=args.mode == "hold") as r:

@@ -8,7 +8,7 @@ Every beat below is rehearsed by `python -m bench.demo --mode hold`. That script
 
 | Item | Detail |
 |---|---|
-| Phone (floor) | Signed in as **Ramesh** (`/employee/talk`), mic in **Hold** (push-to-talk), volume up. With the noise playing, Hold got 7 of 9 rehearsal beats against 4 of 9 hands-free. |
+| Phone (floor) | Signed in as **Ramesh** (store code `PUNE01`, `/employee/talk`), mic in **Hold** (push-to-talk), volume up. With the noise playing, Hold got 7 of 9 rehearsal beats against 4 of 9 hands-free. |
 | Laptop (manager) | Signed in as **Anil** (`/manager/overview`), projected |
 | Second phone or the same one after signing out | **Sunita** (`/employee/talk`), for the Marathi beat |
 | Noise | Play `docs/dock-noise-3min.wav` from a Bluetooth speaker about 1 m from the phone, loud enough that people have to raise their voices (about 75–80 dB). It's forklift engines, a reversing alarm, pallet bangs and a ventilation hum. |
@@ -36,6 +36,15 @@ Every beat below is rehearsed by `python -m bench.demo --mode hold`. That script
 - **Speed:** the reply starts **2.1 seconds** after you stop talking (median), 5.5 s at worst (p95). Our own code is 62 ms of that.
 - **Barge-in:** it goes quiet **a quarter of a second** after you talk over it, and noise alone never cut it off in 18 tries.
 - **Cost:** about **Rs 6.50 a shipment**: Rs 4 of AI plus Rs 2.50 of cloud, about Rs 25,000 a month for a 150-shipment-a-day warehouse.
+
+## Extra beat for questions: many stores (about 40 seconds)
+
+| Who | Does | They see | What it proves |
+|---|---|---|---|
+| Anil (laptop) | Opens **Team**, then **Store** | Positions in plain words ("A Supervisor can … approve up to ₹1,00,000, can't see costs and profit"), and the printable QR poster with the code `PUNE01` | The owner sets who can do what, with rupee limits, without calling anyone. |
+| Anyone with a phone | Scans the poster, signs in with Google | "Join KaamAI Demo Warehouse, Pune", then "Waiting to join" | Joining takes one scan. Nobody gets in until a manager lets them in. |
+| Anil | Lets them in as Supervisor, then **Remove access** | Their phone is signed out on its next tap | Access can be taken away at once. |
+| Presenter | Signs in on the floor phone with code `NASHK2` (Raju's login) and asks for biscuit stock | 30 cartons, not Pune's 120. Order 4521 is a different customer. | Each store sees only its own data, even with the same products and order numbers. |
 
 ## If something goes wrong on stage
 

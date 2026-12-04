@@ -1,10 +1,10 @@
 import { useEffect, useState, type FormEvent, type ReactNode } from 'react'
-import { useAuth } from './auth'
+import { STORE_CODE_KEY, useAuth } from './auth'
 
-const inputCls = 'w-full rounded-lg border-2 border-ink/15 bg-paper px-4 py-3 text-[18px] outline-none focus:border-ink'
-const primaryCls =
+export const inputCls = 'w-full rounded-lg border-2 border-ink/15 bg-paper px-4 py-3 text-[18px] outline-none focus:border-ink'
+export const primaryCls =
   'mt-1 rounded-lg bg-ink py-3.5 text-[18px] font-semibold text-paper focus-visible:outline-4 focus-visible:outline-offset-2 focus-visible:outline-hazard disabled:opacity-50'
-const linkCls = 'font-semibold text-ink underline decoration-ink/30 underline-offset-4 hover:decoration-ink'
+export const linkCls = 'font-semibold text-ink underline decoration-ink/30 underline-offset-4 hover:decoration-ink'
 
 export const LANGUAGES = [
   { value: 'hinglish', label: 'Hinglish' },
@@ -16,7 +16,7 @@ export const LANGUAGES = [
 type View = 'sign-in' | 'sign-up' | 'pin' | 'reset'
 
 /** Page frame: hazard tape, the KaamAI mark, a line under it, then a ticket-style card. */
-function Frame(props: { lead: string; children: ReactNode; below?: ReactNode }) {
+export function Frame(props: { lead: string; children: ReactNode; below?: ReactNode }) {
   return (
     <div className="flex min-h-dvh flex-col">
       <div className="hazard-tape h-1.5" aria-hidden />
@@ -35,7 +35,7 @@ function Frame(props: { lead: string; children: ReactNode; below?: ReactNode }) 
   )
 }
 
-function Problem({ text }: { text: string | null }) {
+export function Problem({ text }: { text: string | null }) {
   return text ? (
     <p role="alert" className="border-l-4 border-hold bg-floor px-3 py-2 text-[15px]">
       {text}
@@ -43,11 +43,11 @@ function Problem({ text }: { text: string | null }) {
   ) : null
 }
 
-function Field(props: { label: string; children: ReactNode }) {
+export function Field(props: { label: string; children: ReactNode }) {
   return <label className="flex flex-col gap-1.5 text-[15px] font-semibold">{props.label}{props.children}</label>
 }
 
-function LanguagePicker({ value, onChange }: { value: string; onChange: (v: string) => void }) {
+export function LanguagePicker({ value, onChange }: { value: string; onChange: (v: string) => void }) {
   return (
     <fieldset className="flex flex-col gap-1.5">
       <legend className="mb-1.5 text-[15px] font-semibold">Language you speak at work</legend>
@@ -97,15 +97,19 @@ function Or() {
   )
 }
 
-export default function Login() {
+/** Sign in. On the join, invite and start pages `lead` says what signing in is for, and
+ *  PIN sign-in is hidden (those need an email or Google account). */
+export default function Login({ lead, accountOnly = false }: { lead?: string; accountOnly?: boolean } = {}) {
   const auth = useAuth()
   const firebaseOn = auth.mode !== 'simple'
-  const pinOn = auth.mode !== 'firebase'
+  const pinOn = auth.mode !== 'firebase' && !accountOnly
   const [view, setView] = useState<View>(firebaseOn ? 'sign-in' : 'pin')
   const [name, setName] = useState('')
   const [email, setEmail] = useState('')
   const [secret, setSecret] = useState('')
-  const [language, setLanguage] = useState('hinglish')
+  const savedCode = localStorage.getItem(STORE_CODE_KEY) ?? ''
+  const [storeCode, setStoreCode] = useState(savedCode)
+  const [editCode, setEditCode] = useState(!savedCode)
   const [busy, setBusy] = useState(false)
   const [problem, setProblem] = useState<string | null>(null)
   const [note, setNote] = useState<string | null>(null)
@@ -139,16 +143,34 @@ export default function Login() {
       <Frame
         lead="Bolo, aur kaam ho jaye. Floor phone sign-in."
         below={
-          firebaseOn ? (
-            <button className={linkCls} onClick={() => go('sign-in')}>Sign in with email or Google</button>
-          ) : (
-            'Forgot your PIN? Ask your manager.'
-          )
+          <div className="flex flex-col gap-2">
+            <span>Forgot your PIN? Ask your manager.</span>
+            {firebaseOn && <button className={`${linkCls} self-start`} onClick={() => go('sign-in')}>Sign in with email or Google</button>}
+          </div>
         }
       >
-        <form className="contents" onSubmit={(e: FormEvent) => (e.preventDefault(), run(() => auth.loginWithPin(email.trim(), secret)))}>
+        <form className="contents" onSubmit={(e: FormEvent) => (e.preventDefault(), run(() => auth.loginWithPin(storeCode, email.trim(), secret)))}>
+          {editCode ? (
+            <Field label="Store code">
+              <input
+                className={`${inputCls} font-semibold tracking-[0.2em] uppercase`}
+                value={storeCode}
+                onChange={(e) => setStoreCode(e.target.value.toUpperCase().replace(/[^A-Z0-9]/g, '').slice(0, 8))}
+                placeholder="On the poster at the dock"
+                autoCapitalize="characters"
+                autoComplete="organization"
+              />
+            </Field>
+          ) : (
+            <p className="flex items-baseline justify-between gap-3 text-[15px] text-ink-soft">
+              <span>
+                Store <span className="font-semibold tracking-[0.15em] text-ink">{storeCode}</span>
+              </span>
+              <button type="button" className={linkCls} onClick={() => setEditCode(true)}>Change</button>
+            </p>
+          )}
           <Field label="Login ID">
-            <input className={inputCls} value={email} onChange={(e) => setEmail(e.target.value)} autoComplete="username" autoCapitalize="none" required autoFocus />
+            <input className={inputCls} value={email} onChange={(e) => setEmail(e.target.value)} autoComplete="username" autoCapitalize="none" required autoFocus={!editCode} />
           </Field>
           <Field label="PIN">
             <input
@@ -195,7 +217,7 @@ export default function Login() {
   const signingUp = view === 'sign-up'
   return (
     <Frame
-      lead={signingUp ? 'New on the floor? Ask for an account. Your manager approves it.' : 'Bolo, aur kaam ho jaye. Sign in to start your shift.'}
+      lead={lead ?? (signingUp ? 'Make your account. Then start your store, or join the one you work at.' : 'Bolo, aur kaam ho jaye. Sign in to start your shift.')}
       below={
         <div className="flex flex-col gap-2">
           {signingUp ? (
@@ -218,7 +240,6 @@ export default function Login() {
           run(async () => {
             if (signingUp) {
               await auth.signUpWithEmail(name.trim(), email.trim(), secret)
-              await auth.requestAccess(name.trim(), language)
             } else {
               await auth.loginWithEmail(email.trim(), secret)
             }
@@ -244,7 +265,6 @@ export default function Login() {
             required
           />
         </Field>
-        {signingUp && <LanguagePicker value={language} onChange={setLanguage} />}
         <Problem text={problem} />
         <button disabled={busy} className={primaryCls}>
           {busy ? (signingUp ? 'Creating…' : 'Signing in…') : signingUp ? 'Create account' : 'Sign in'}
@@ -255,84 +275,6 @@ export default function Login() {
           </button>
         )}
       </form>
-    </Frame>
-  )
-}
-
-/** A Firebase sign-in without an approved KaamAI account: finish the request, or wait. */
-export function AccountGate() {
-  const { status, account, requestAccess, refresh, logout } = useAuth()
-  const [name, setName] = useState(account?.name ?? '')
-  const [language, setLanguage] = useState('hinglish')
-  const [busy, setBusy] = useState(false)
-  const [problem, setProblem] = useState<string | null>(null)
-
-  // While waiting, check now and then so approval lets them straight in.
-  useEffect(() => {
-    if (status !== 'pending') return
-    const t = setInterval(() => void refresh().catch(() => {}), 15000)
-    return () => clearInterval(t)
-  }, [status, refresh])
-
-  const signOut = <button className={linkCls} onClick={() => void logout()}>Sign out</button>
-
-  if (status === 'needs-profile') {
-    return (
-      <Frame lead={`Signed in as ${account?.email}. Tell us who you are, and your manager will let you in.`} below={signOut}>
-        <form
-          className="contents"
-          onSubmit={async (e: FormEvent) => {
-            e.preventDefault()
-            setBusy(true)
-            setProblem(null)
-            try {
-              await requestAccess(name.trim(), language)
-            } catch (err) {
-              setProblem((err as Error).message)
-            } finally {
-              setBusy(false)
-            }
-          }}
-        >
-          <Field label="Your name">
-            <input className={inputCls} value={name} onChange={(e) => setName(e.target.value)} autoComplete="name" required minLength={2} autoFocus />
-          </Field>
-          <LanguagePicker value={language} onChange={setLanguage} />
-          <Problem text={problem} />
-          <button disabled={busy} className={primaryCls}>{busy ? 'Sending…' : 'Ask for access'}</button>
-        </form>
-      </Frame>
-    )
-  }
-
-  if (status === 'rejected') {
-    return (
-      <Frame lead="Your manager didn't approve this account." below={signOut}>
-        <p className="text-[17px]">If you work here, ask your manager to add you, or sign in with your work account.</p>
-      </Frame>
-    )
-  }
-
-  return (
-    <Frame lead="Request sent. Your manager approves new accounts on the desk." below={signOut}>
-      <div className="flex items-center gap-3">
-        <span className="waiting inline-block h-3 w-3 rounded-full bg-hazard" aria-hidden />
-        <p className="text-[17px] font-semibold">Waiting for approval</p>
-      </div>
-      <p className="text-[16px] text-ink-soft">
-        {account?.name ? `${account.name}, ` : ''}this page lets you in by itself once you're approved. You can close it and come back later.
-      </p>
-      <button
-        disabled={busy}
-        onClick={async () => {
-          setBusy(true)
-          await refresh().catch(() => {})
-          setBusy(false)
-        }}
-        className="rounded-lg border-2 border-ink/15 py-3 text-[17px] font-semibold hover:border-ink disabled:opacity-50"
-      >
-        {busy ? 'Checking…' : 'Check again'}
-      </button>
     </Frame>
   )
 }

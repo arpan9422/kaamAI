@@ -9,9 +9,8 @@ from langchain_core.messages import AIMessage, HumanMessage, ToolMessage
 from app import approvals
 from app.agent import checkpoint, memory
 from app.db import SessionLocal
-from app.models import Employee
 from app.tools import execute
-from tests.conftest import user_says
+from tests.conftest import member, user_says
 
 RAMESH, MANAGER = 1, 3
 
@@ -20,15 +19,14 @@ RAMESH, MANAGER = 1, 3
 async def clean_threads():
     saver = await checkpoint.get_checkpointer()
     for i in (RAMESH, 2, MANAGER):
-        await saver.adelete_thread(f"employee:{i}")
+        await saver.adelete_thread(memory.thread(i)["configurable"]["thread_id"])
     memory.set_summarizer(FakeListChatModel(responses=["Ramesh asked about order 4521; it was blocked (only 60 left)."]))
     yield
     memory.set_summarizer(None)
 
 
-async def employee(i: int) -> Employee:
-    async with SessionLocal() as db:
-        return await db.get(Employee, i)
+async def employee(i: int):
+    return await member(i)
 
 
 async def test_turns_are_checkpointed_and_survive_a_restart():
@@ -91,7 +89,7 @@ async def test_briefing_uses_records_and_marks_memory_as_unverified(ctx):
     assert "waiting for your approval" in boss
 
     [task] = [t for t in await approvals.list_approvals() if "New order" in t["summary"]]
-    await approvals.decide(task["id"], approver_id=MANAGER, approve=True)
+    await approvals.decide(task["id"], approver=await member(MANAGER), approve=True)
     await memory.record_turn(RAMESH, ctx.session_id, user="order ka number?", agent="Order 4522 ho gaya.", tools=[])
     text = await memory.briefing(await employee(RAMESH))
     assert "Manager approved since your last chat" in text and "Order 4531 saved" in text

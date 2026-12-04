@@ -64,3 +64,17 @@ html {
   .stamp-in, .waiting { animation: none; }
   .stamp-in { transform: rotate(-9deg); opacity: 0.9; }
 }
+
+/* The store's QR poster prints on its own, filling an A4 page. */
+@media print {
+  @page { size: A4; margin: 12mm; }
+  body * { visibility: hidden; }
+  .print-poster, .print-poster * { visibility: visible; }
+  .print-poster {
+    position: absolute; inset: 0; max-width: none; box-shadow: none;
+    -webkit-print-color-adjust: exact; print-color-adjust: exact;
+  }
+  .print-poster .poster-store { font-size: 44pt; }
+  .print-poster .poster-code { font-size: 80pt; }
+  .print-poster .poster-qr { width: 70%; }
+}

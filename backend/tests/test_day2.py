@@ -9,7 +9,7 @@ from app.models import Inventory, LedgerEntry, PendingAction, Product, Shipment
 from app.rules.engine import outstanding
 from app.session_state import SessionState
 from app.tools import ToolContext, execute
-from tests.conftest import user_says
+from tests.conftest import member, user_says
 from tests.test_flow import stock
 
 MANAGER_ID = 3
@@ -76,15 +76,15 @@ async def test_high_value_dispatch_waits_for_manager_then_commits(ctx):
     assert len(pending) == 1 and pending[0]["requested_by"] == "Ramesh Yadav"
 
     with pytest.raises(approvals.ApprovalError):
-        await approvals.decide(pending[0]["id"], approver_id=1, approve=True)  # not a manager
+        await approvals.decide(pending[0]["id"], approver=await member(1), approve=True)  # not a manager
 
-    d = await approvals.decide(pending[0]["id"], approver_id=MANAGER_ID, approve=True)
+    d = await approvals.decide(pending[0]["id"], approver=await member(MANAGER_ID), approve=True)
     assert d["status"] == "approved" and d["result"]["shipment_status"] == "dispatched"
     assert await stock("RICE-BAS-25") == (60, 0) and await stock("OIL-SUN-15") == (60, 0)
     assert await balance("Patil Kirana Stores") == 12000 + 61500  # opening + this sale
 
     with pytest.raises(approvals.ApprovalError):  # can't decide twice
-        await approvals.decide(pending[0]["id"], approver_id=MANAGER_ID, approve=False)
+        await approvals.decide(pending[0]["id"], approver=await member(MANAGER_ID), approve=False)
 
 
 async def test_restricted_item_rejected_by_manager(ctx):
@@ -93,7 +93,7 @@ async def test_restricted_item_rejected_by_manager(ctx):
     assert "Ghee is a high-value item" in r["needs_manager_approval"]
     await say_and_confirm(ctx)
     [task] = await approvals.list_approvals()
-    d = await approvals.decide(task["id"], approver_id=MANAGER_ID, approve=False)
+    d = await approvals.decide(task["id"], approver=await member(MANAGER_ID), approve=False)
     assert d["status"] == "rejected"
     assert await stock("GHEE-15") == (5, 0) and await shipments() == 0
 
@@ -192,7 +192,7 @@ async def test_same_turn_redraft_replaces_instead_of_batching(ctx):
 
 
 async def test_activity_is_published_for_the_dashboard(ctx):
-    q = events.subscribe()
+    q = events.subscribe(1)
     try:
         await execute(ctx, "check_stock", {"product": "chawal"})
         ev = q.get_nowait()
