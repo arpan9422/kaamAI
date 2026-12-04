@@ -171,7 +171,7 @@ export function Conversation(props: { lines: Line[]; name: string; live: boolean
           </p>
         )}
         {lines.map((l) => (
-          <div key={l.id} className={`flex max-w-[88%] flex-col ${l.role === 'user' ? 'items-end self-end' : 'items-start self-start'}`}>
+          <div key={l.id} translate="no" className={`flex max-w-[88%] flex-col ${l.role === 'user' ? 'items-end self-end' : 'items-start self-start'}`}>
             <span className="mb-0.5 px-1 text-sm text-ink-soft">{l.role === 'user' ? name : 'KaamAI'}</span>
             <p
               className={`rounded-2xl px-4 py-2.5 text-[18px] leading-snug ${

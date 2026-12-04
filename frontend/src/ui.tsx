@@ -1,6 +1,7 @@
 // Pieces shared by the floor screen and the manager desk.
 import { useState, type ReactNode } from 'react'
 import { useAuth, type User } from './auth'
+import { LanguageSwitch } from './i18n'
 import { Link, navigate } from './router'
 import type { PendingAction } from './useVoice'
 
@@ -75,7 +76,7 @@ export function TopBar({ area, page, right }: { area: 'employee' | 'manager'; pa
       <div className="mx-auto flex max-w-6xl items-center justify-between gap-4 px-4 pt-2.5 sm:px-6">
         <div className="flex min-w-0 items-center gap-6">
           <Link to={`/${area}/${pages[0][0]}`} className="flex min-w-0 shrink-0 items-baseline gap-2">
-            <span className="font-stencil text-[28px] leading-none tracking-wide">KaamAI</span>
+            <span translate="no" className="font-stencil text-[28px] leading-none tracking-wide">KaamAI</span>
             <span className={`rounded px-1.5 py-0.5 text-[12px] font-bold ${area === 'manager' ? 'bg-stamp text-paper' : 'bg-hazard text-ink'}`}>
               {area === 'manager' ? 'Desk' : 'Floor'}
             </span>
@@ -85,6 +86,7 @@ export function TopBar({ area, page, right }: { area: 'employee' | 'manager'; pa
         </div>
         <div className="flex shrink-0 items-center gap-3 pb-1.5 md:pb-0">
           {right}
+          <LanguageSwitch className="hidden sm:flex" />
           {user && (
             <div className="relative">
               <button
@@ -93,7 +95,7 @@ export function TopBar({ area, page, right }: { area: 'employee' | 'manager'; pa
                 aria-haspopup="menu"
                 className="flex items-center gap-2 rounded-full bg-paper py-1 pr-3 pl-1 shadow-[0_1px_0_rgb(28_36_51/0.15)]"
               >
-                <span className={`grid size-8 place-items-center rounded-full text-sm font-semibold text-paper ${user.desk ? 'bg-stamp' : 'bg-ink'}`}>
+                <span translate="no" className={`grid size-8 place-items-center rounded-full text-sm font-semibold text-paper ${user.desk ? 'bg-stamp' : 'bg-ink'}`}>
                   {initials(user.name)}
                 </span>
                 <span className="hidden text-[15px] font-medium sm:inline">{user.name.split(' ')[0]}</span>
@@ -108,6 +110,7 @@ export function TopBar({ area, page, right }: { area: 'employee' | 'manager'; pa
                     <div className="border-b border-ink/10 px-4 py-3">
                       <p className="font-semibold">{user.name}</p>
                       <p className="text-sm text-ink-soft">{user.position}, {user.store_name}</p>
+                      <LanguageSwitch className="mt-2 self-start sm:hidden" />
                     </div>
                     {otherStores.length > 0 && (
                       <div className="border-b border-ink/10 py-1">

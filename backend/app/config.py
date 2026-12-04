@@ -56,6 +56,10 @@ class Settings(BaseSettings):
     firebase_api_key: str = ""
     firebase_auth_domain: str = ""
     firebase_app_id: str = ""
+    # Google Cloud Translation for the screens (Hindi, Marathi). Project: this, else the
+    # Firebase project, else the one Application Default Credentials belong to.
+    gcp_project: str = ""
+    translate_enabled: bool = True
 
 
 @lru_cache

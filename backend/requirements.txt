@@ -20,3 +20,4 @@ langgraph==1.*
 langgraph-checkpoint-postgres==3.*
 langchain-google-genai==4.*
 psycopg-pool==3.*
+httpx==0.28.*

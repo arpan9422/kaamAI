@@ -1,5 +1,6 @@
 import { useEffect, useState, type FormEvent, type ReactNode } from 'react'
 import { STORE_CODE_KEY, useAuth } from './auth'
+import { LanguageSwitch } from './i18n'
 
 export const inputCls = 'w-full rounded-lg border-2 border-ink/15 bg-paper px-4 py-3 text-[18px] outline-none focus:border-ink'
 export const primaryCls =
@@ -22,7 +23,10 @@ export function Frame(props: { lead: string; children: ReactNode; below?: ReactN
       <div className="hazard-tape h-1.5" aria-hidden />
       <main className="flex flex-1 items-center justify-center px-4 py-10">
         <div className="w-full max-w-sm">
-          <h1 className="font-stencil text-[56px] leading-none tracking-wide">KaamAI</h1>
+          <div className="flex items-start justify-between gap-3">
+            <h1 translate="no" className="font-stencil text-[56px] leading-none tracking-wide">KaamAI</h1>
+            <LanguageSwitch className="mt-2" />
+          </div>
           <p className="mt-2 text-[17px] text-ink-soft">{props.lead}</p>
           <div className="mt-8 overflow-hidden rounded-b-sm bg-paper shadow-[0_2px_0_rgb(28_36_51/0.08),0_12px_28px_-16px_rgb(28_36_51/0.35)]">
             <div className="perforated h-2.5" aria-hidden />
@@ -164,7 +168,7 @@ export default function Login({ lead, accountOnly = false }: { lead?: string; ac
           ) : (
             <p className="flex items-baseline justify-between gap-3 text-[15px] text-ink-soft">
               <span>
-                Store <span className="font-semibold tracking-[0.15em] text-ink">{storeCode}</span>
+                Store <span translate="no" className="font-semibold tracking-[0.15em] text-ink">{storeCode}</span>
               </span>
               <button type="button" className={linkCls} onClick={() => setEditCode(true)}>Change</button>
             </p>

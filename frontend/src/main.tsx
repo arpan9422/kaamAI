@@ -3,6 +3,7 @@ import { createRoot } from 'react-dom/client'
 import './index.css'
 import App, { type Tab } from './App.tsx'
 import { AuthProvider, useAuth, type User } from './auth'
+import { LanguageProvider } from './i18n'
 import Desk, { deskPages, type DeskPage } from './Desk.tsx'
 import Login from './Login.tsx'
 import { AccountGate, InvitePage, JoinPage, StartStore, StorePicker } from './onboarding.tsx'
@@ -71,7 +72,9 @@ function Root() {
 createRoot(document.getElementById('root')!).render(
   <StrictMode>
     <AuthProvider>
-      <Root />
+      <LanguageProvider>
+        <Root />
+      </LanguageProvider>
     </AuthProvider>
   </StrictMode>,
 )

@@ -341,3 +341,43 @@ def member_json(m: User) -> dict:
 @open_router.get("/auth/me")
 async def me(user: Me) -> dict:
     return member_json(user)
+
+
+# ---------------------------------------------------------------- screen text in Hindi / Marathi
+
+class TranslateIn(BaseModel):
+    lang: str = Field(pattern="^(hi|mr)$")
+    texts: list[Annotated[str, Field(max_length=600)]] = Field(max_length=120)
+
+
+# Signed-out pages (sign-in, join) may add a little new text per address per hour; signed-in
+# people may add any. Text already translated is always free.
+_ANON_BUDGET = 6000
+_anon_spent: dict[str, tuple[float, int]] = {}
+
+
+@open_router.post("/translate")
+async def translate_screen(body: TranslateIn, request: Request,
+                           authorization: str | None = Header(None)) -> dict:
+    from app import translate
+    from app.auth import person_from_token
+
+    signed_in = False
+    if authorization and authorization.lower().startswith("bearer "):
+        try:
+            signed_in = (await person_from_token(authorization[7:])) is not None
+        except HTTPException:
+            signed_in = False
+    texts = [t.strip() for t in body.texts]
+    allow_new = True
+    if not signed_in:
+        ip = request.client.host if request.client else "?"
+        start, used = _anon_spent.get(ip, (0.0, 0))
+        now = datetime.now(UTC).timestamp()
+        if now - start > 3600:
+            start, used = now, 0
+        new_chars = sum(len(t) for t in texts)
+        allow_new = used + new_chars <= _ANON_BUDGET
+        _anon_spent[ip] = (start, used + (new_chars if allow_new else 0))
+    out = await translate.translate(texts, body.lang, allow_new=allow_new)
+    return {"lang": body.lang, "translations": out}

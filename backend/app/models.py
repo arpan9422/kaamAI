@@ -45,6 +45,21 @@ class Store(Base):
     created_at: Mapped[datetime] = _now()
 
 
+class Translation(Base):
+    """Screen text translated by Google Cloud Translation, kept so each phrase is paid for once.
+    Shared by all stores: it holds app wording, not store data."""
+
+    __tablename__ = "translations"
+    __table_args__ = (UniqueConstraint("lang", "source_hash"),)
+
+    id: Mapped[int] = mapped_column(primary_key=True)
+    lang: Mapped[str] = mapped_column(String(8))
+    source_hash: Mapped[str] = mapped_column(String(64))
+    source: Mapped[str] = mapped_column(Text)
+    text: Mapped[str] = mapped_column(Text)
+    created_at: Mapped[datetime] = _now()
+
+
 class Employee(Base):
     """A person. What they may do, and where, lives in their memberships."""
 

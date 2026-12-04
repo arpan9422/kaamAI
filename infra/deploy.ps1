@@ -60,7 +60,7 @@ function Set-Secret($name, $value) {
 function Invoke-Infra {
     Say "APIs"
     G services enable run.googleapis.com sqladmin.googleapis.com redis.googleapis.com secretmanager.googleapis.com `
-        artifactregistry.googleapis.com cloudbuild.googleapis.com compute.googleapis.com storage.googleapis.com
+        artifactregistry.googleapis.com cloudbuild.googleapis.com compute.googleapis.com storage.googleapis.com translate.googleapis.com
 
     Say "Cloud SQL (Postgres 16) and Memorystore (Redis 7), created in parallel"
     if (-not (Exists sql instances describe $Sql)) {
@@ -82,7 +82,7 @@ function Invoke-Infra {
     if (-not (Exists iam service-accounts describe $Sa)) {
         G iam service-accounts create kaamai-run --display-name="KaamAI Cloud Run"
     }
-    foreach ($role in "roles/cloudsql.client", "roles/secretmanager.secretAccessor") {
+    foreach ($role in "roles/cloudsql.client", "roles/secretmanager.secretAccessor", "roles/cloudtranslate.user") {
         G projects add-iam-policy-binding $Project --member="serviceAccount:$Sa" --role=$role --condition=None | Out-Null
     }
     G storage buckets add-iam-policy-binding "gs://$Bucket" --member="serviceAccount:$Sa" --role=roles/storage.objectAdmin | Out-Null
