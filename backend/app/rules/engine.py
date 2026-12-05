@@ -160,7 +160,7 @@ async def _shipped_by_product(db: AsyncSession, order_ref: str) -> dict[int, int
 async def outstanding(db: AsyncSession, party: str) -> Decimal:
     rows = await db.execute(
         select(LedgerEntry.direction, func.sum(LedgerEntry.amount))
-        .where(LedgerEntry.party == party, LedgerEntry.type.in_(["sale", "payment", "reversal"]))
+        .where(LedgerEntry.party == party, LedgerEntry.type.in_(["sale", "payment", "reversal", "opening_due"]))
         .group_by(LedgerEntry.direction))
     totals = {direction: amount or Decimal(0) for direction, amount in rows}
     return totals.get("debit", Decimal(0)) - totals.get("credit", Decimal(0))
@@ -220,7 +220,7 @@ async def payable(db: AsyncSession, supplier: str) -> Decimal:
     """What we owe a supplier: purchases (credit) minus what we paid them (debit)."""
     rows = await db.execute(
         select(LedgerEntry.direction, func.sum(LedgerEntry.amount))
-        .where(LedgerEntry.party == supplier, LedgerEntry.type.in_(["purchase", "supplier_payment"]))
+        .where(LedgerEntry.party == supplier, LedgerEntry.type.in_(["purchase", "supplier_payment", "opening_payable"]))
         .group_by(LedgerEntry.direction))
     totals = {direction: amount or Decimal(0) for direction, amount in rows}
     return totals.get("credit", Decimal(0)) - totals.get("debit", Decimal(0))

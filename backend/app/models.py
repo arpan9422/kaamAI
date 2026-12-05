@@ -216,7 +216,8 @@ class Delivery(StoreScoped, Base):
 class LedgerEntry(StoreScoped, Base):
     __tablename__ = "ledger_entries"
     id: Mapped[int] = mapped_column(primary_key=True)
-    # sale | payment | expense | purchase | supplier_payment. A reversal keeps the original
+    # sale | payment | expense | purchase | supplier_payment | opening_due | opening_payable
+    # (balances brought in from a paper khata). A reversal keeps the original
     # type with the opposite direction and points at what it reverses.
     type: Mapped[str] = mapped_column(String(20))
     party: Mapped[str] = mapped_column(String(200))
@@ -335,3 +336,31 @@ class Purchase(StoreScoped, Base):
 
 
 SCOPED_TABLES.update(m.__tablename__ for m in StoreScoped.__subclasses__())
+
+
+class PurchaseOrder(StoreScoped, Base):
+    """A purchase order drafted by smart reorder and approved by a person. Sending it to the
+    supplier is done by that person (copy / share); nothing is ordered automatically."""
+
+    __tablename__ = "purchase_orders"
+    id: Mapped[int] = mapped_column(primary_key=True)
+    supplier: Mapped[str] = mapped_column(String(200))
+    # draft -> sent -> received ; cancelled
+    status: Mapped[str] = mapped_column(String(20), default="draft")
+    note: Mapped[str | None] = mapped_column(Text)
+    created_by: Mapped[int | None] = mapped_column(ForeignKey("employees.id"))
+    created_at: Mapped[datetime] = _now()
+    lines: Mapped[list["PurchaseOrderLine"]] = relationship(lazy="selectin", back_populates="order",
+                                                            cascade="all, delete-orphan")
+
+
+class PurchaseOrderLine(StoreScoped, Base):
+    __tablename__ = "purchase_order_lines"
+    id: Mapped[int] = mapped_column(primary_key=True)
+    order_id: Mapped[int] = mapped_column(ForeignKey("purchase_orders.id"))
+    product_id: Mapped[int] = mapped_column(ForeignKey("products.id"))
+    quantity: Mapped[int] = mapped_column(Integer)
+    rate: Mapped[Decimal | None] = mapped_column(Numeric(12, 2))
+    reason: Mapped[str | None] = mapped_column(Text)
+    order: Mapped[PurchaseOrder] = relationship(back_populates="lines")
+    product: Mapped[Product] = relationship(lazy="joined")

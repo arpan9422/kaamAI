@@ -4,7 +4,9 @@ import { AskKaamAI } from './ask'
 import { useScreen } from './screen'
 import { JoinRequests, TeamPage } from './team'
 import { StorePage } from './store'
-import { PaySupplierSheet, ReceiveSheet, UndoSheet } from './sheets'
+import { ImportPage } from './importer'
+import { ReorderPage } from './reorder'
+import { PaySupplierSheet, ReceiveSheet, UndoSheet, type ReceivePrefill } from './sheets'
 import { useAuth } from './auth'
 import { StockWatch, type StockRow } from './stockwatch'
 import { deskPages, describe, KIND_LABEL, LiveDot, rupees, Stamp, Timeline, TopBar, type TimelineItem } from './ui'
@@ -56,7 +58,7 @@ const LOW = 20
 const time = (iso: string) => new Date(iso).toLocaleTimeString('en-IN', { hour: '2-digit', minute: '2-digit' })
 const getJSON = <T,>(url: string): Promise<T> => apiFetch(url).then((r) => r.json())
 
-export type DeskPage = 'overview' | 'money' | 'stock' | 'insights' | 'policies' | 'team' | 'store'
+export type DeskPage = 'overview' | 'money' | 'stock' | 'reorder' | 'import' | 'insights' | 'policies' | 'team' | 'store'
 export { deskPages }
 
 /** The manager's desk; the page comes from the URL (/manager/:page). */
@@ -76,7 +78,7 @@ export default function Desk({ page }: { page: DeskPage }) {
   const [feed, setFeed] = useState<'connecting' | 'live' | 'error'>('connecting')
   const [problem, setProblem] = useState<string | null>(null)
   // Managers add stock straight from the desk (no approval needed for them).
-  const [receiving, setReceiving] = useState<{ sku?: string } | null>(null)
+  const [receiving, setReceiving] = useState<{ sku?: string; prefill?: ReceivePrefill } | null>(null)
   const [paying, setPaying] = useState<{ supplier?: string } | null>(null)
   const [undoing, setUndoing] = useState<{ id: number; summary: string } | null>(null)
   // Bumps on every live event so the money panels refresh with the floor.
@@ -328,6 +330,8 @@ export default function Desk({ page }: { page: DeskPage }) {
         )}
         {page === 'team' && <TeamPage version={version} />}
         {page === 'store' && <StorePage />}
+        {page === 'import' && <ImportPage canStock={can('manage_store') || seeCosts} canKhata={can('manage_store') || seeMoney} />}
+        {page === 'reorder' && <ReorderPage onReceive={(prefill) => setReceiving({ prefill })} />}
         {page === 'policies' && (
           <>
         <div className="max-w-2xl">
@@ -336,7 +340,7 @@ export default function Desk({ page }: { page: DeskPage }) {
           </>
         )}
       </main>
-      {receiving && <ReceiveSheet screen={screen} employeeId={managerId} sku={receiving.sku} onClose={() => setReceiving(null)} />}
+      {receiving && <ReceiveSheet screen={screen} employeeId={managerId} sku={receiving.sku} prefill={receiving.prefill} onClose={() => setReceiving(null)} />}
       <AskKaamAI managerId={managerId} managerName={user?.name.split(' ')[0] ?? 'You'} />
       {undoing && <UndoSheet screen={screen} target={undoing} onClose={() => setUndoing(null)} />}
       {paying && <PaySupplierSheet screen={screen} supplier={paying.supplier} onClose={() => setPaying(null)} />}

@@ -7,6 +7,10 @@ the floor: स्टॉक, ऑर्डर, डिस्पैच). Longer sent
 """
 
 _HI = {
+    "Reorder": "दोबारा मँगाएँ", "From paper": "कागज़ से", "Camera": "कैमरा", "Camera on": "कैमरा चालू",
+    "Stock register": "स्टॉक रजिस्टर", "Khata": "खाता", "Read the pages": "पन्ने पढ़ें", "Start again": "फिर से शुरू करें",
+    "What to order": "क्या मँगाना है", "Purchase orders": "खरीद ऑर्डर", "Goods arrived": "माल आ गया",
+    "Send to supplier": "सप्लायर को भेजें", "check this": "जाँचें",
     "Store": "दुकान", "Store code": "दुकान कोड", "Stores": "दुकानें", "PIN": "पिन", "Login ID": "लॉगिन आईडी",
     "Stock": "स्टॉक", "Floor": "फ़्लोर", "Desk": "डेस्क", "Team": "टीम", "Money": "पैसा", "Overview": "सारांश",
     "Insights": "जानकारी", "Policies": "नियम", "Talk": "बोलें", "My shipments": "मेरे शिपमेंट",
@@ -34,6 +38,10 @@ _HI = {
 }
 
 _MR = {
+    "Reorder": "पुन्हा मागवा", "From paper": "कागदावरून", "Camera": "कॅमेरा", "Camera on": "कॅमेरा चालू",
+    "Stock register": "स्टॉक रजिस्टर", "Khata": "खाते", "Read the pages": "पाने वाचा", "Start again": "पुन्हा सुरू करा",
+    "What to order": "काय मागवायचे", "Purchase orders": "खरेदी ऑर्डर", "Goods arrived": "माल आला",
+    "Send to supplier": "पुरवठादाराला पाठवा", "check this": "तपासा",
     "Store": "दुकान", "Store code": "दुकान कोड", "Stores": "दुकाने", "PIN": "पिन", "Login ID": "लॉगिन आयडी",
     "Stock": "स्टॉक", "Floor": "फ्लोर", "Desk": "डेस्क", "Team": "टीम", "Money": "पैसे", "Overview": "आढावा",
     "Insights": "माहिती", "Policies": "नियम", "Talk": "बोला", "My shipments": "माझे शिपमेंट",

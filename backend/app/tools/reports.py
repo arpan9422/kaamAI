@@ -74,11 +74,33 @@ class OwedIn(BaseModel):
 @tool("get_money_owed", "Who owes us money (customers) or whom we owe (suppliers), biggest first.", OwedIn, "low")
 async def get_money_owed(ctx: ToolContext, db: AsyncSession, args: OwedIn) -> dict:
     if args.who == "customers":
-        names = (await db.scalars(select(LedgerEntry.party).where(LedgerEntry.type == "sale").distinct())).all()
+        names = (await db.scalars(select(LedgerEntry.party).where(LedgerEntry.type.in_(["sale", "opening_due"])).distinct())).all()
         rows = [(n, await outstanding(db, n)) for n in names]
     else:
-        names = (await db.scalars(select(LedgerEntry.party).where(LedgerEntry.type == "purchase").distinct())).all()
+        names = (await db.scalars(select(LedgerEntry.party).where(LedgerEntry.type.in_(["purchase", "opening_payable"])).distinct())).all()
         rows = [(n, await payable(db, n)) for n in names]
     rows = sorted((r for r in rows if r[1] > 0), key=lambda r: -r[1])
     return {"ok": True, "who": args.who, "total": inr(sum((r[1] for r in rows), Decimal(0))),
             "parties": [{"name": n, "amount": inr(a)} for n, a in rows]}
+
+
+@tool("get_reorder_suggestions",
+      "What to reorder soon ('kya mangwana hai', 'kya khatam hone wala hai'): items running out at the current "
+      "sales rate, how much to order and from which supplier, with the reason. Read-only; purchase orders are "
+      "approved on the desk's Reorder page.",
+      NoArgs, "low")
+async def get_reorder_suggestions(ctx: ToolContext, db: AsyncSession, args: NoArgs) -> dict:
+    from app import reorder
+
+    store_id = ctx.member.store_id if ctx.member else None
+    if store_id is None:
+        from app.tenancy import current_store_id
+
+        store_id = current_store_id()
+    s = await reorder.suggestions(db, store_id, ai=False)
+    top = [r for r in s["rows"] if r["quantity"] > 0][:3]
+    return {"ok": True, "count": sum(1 for r in s["rows"] if r["quantity"] > 0),
+            "top": [{"name": r["name"], "order": r["quantity"], "unit": r["unit"], "days_left": r["days_left"],
+                     "supplier": r["supplier"], "reason": r["reason"]} for r in top],
+            "instruction": "Give the top items in one or two sentences: name, how much to order, days left. "
+                           "Say the full list and purchase orders are on the desk's Reorder page."}

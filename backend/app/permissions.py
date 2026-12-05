@@ -74,6 +74,7 @@ ACTION_PERMISSION = {
 # need them for their own work; the whole book and profit do not.
 TOOL_PERMISSION: dict[str, tuple[str, ...]] = {
     "get_profit": ("see_costs",),
+    "get_reorder_suggestions": ("see_costs",),
     "get_balance": ("see_money", "record_payment"),
     "get_money_owed": ("see_money",),
     "get_payable": ("see_money", "pay_supplier"),

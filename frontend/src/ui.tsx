@@ -1,6 +1,6 @@
 // Pieces shared by the floor screen and the manager desk.
 import { useState, type ReactNode } from 'react'
-import { useAuth, type User } from './auth'
+import { useAuth, withToken, type User } from './auth'
 import { LanguageSwitch } from './i18n'
 import { Link, navigate } from './router'
 import type { PendingAction } from './useVoice'
@@ -29,6 +29,8 @@ export const MANAGER_PAGES: [string, string][] = [
   ['overview', 'Overview'],
   ['money', 'Money'],
   ['stock', 'Stock'],
+  ['reorder', 'Reorder'],
+  ['import', 'From paper'],
   ['insights', 'Insights'],
   ['policies', 'Policies'],
   ['team', 'Team'],
@@ -43,6 +45,8 @@ export function deskPages(u: User): string[] {
     money: has(u, 'see_money') || has(u, 'see_costs'),
     team: has(u, 'manage_team'),
     store: has(u, 'manage_store') || has(u, 'manage_team'),
+    reorder: has(u, 'see_costs'),
+    import: has(u, 'manage_store') || has(u, 'see_costs') || has(u, 'see_money'),
   }
   return MANAGER_PAGES.map(([k]) => k).filter((k) => allowed[k] ?? true)
 }
@@ -339,7 +343,7 @@ export function Challan(props: { items: PendingAction[]; busy?: boolean; onConfi
 
 export type Tone = 'ok' | 'wait' | 'stop' | 'pending'
 
-export function describe(tool: string, args: Record<string, unknown>, r?: Record<string, unknown>): { text: string; tone: Tone } {
+export function describe(tool: string, args: Record<string, unknown>, r?: Record<string, unknown>): { text: string; tone: Tone; image?: string } {
   const status = r?.status as string | undefined
   if (!r) return { text: `Working: ${tool.replaceAll('_', ' ')}…`, tone: 'pending' }
   if (tool === 'approve_action') {
@@ -352,6 +356,7 @@ export function describe(tool: string, args: Record<string, unknown>, r?: Record
     if (r.reason === 'not_read_back' || r.reason === 'no_spoken_yes') return { text: 'Waited for a clear haan before saving', tone: 'wait' }
     return { text: `Stopped: ${String(r.error ?? 'not allowed')}`, tone: 'stop' }
   }
+  if (status === 'no_camera') return { text: 'Asked to turn the camera on', tone: 'wait' }
   if (status === 'needs_clarification' || status === 'not_found') {
     return { text: `Asked for a detail: ${String(r.question ?? r.error ?? '')}`, tone: 'wait' }
   }
@@ -394,6 +399,32 @@ export function describe(tool: string, args: Record<string, unknown>, r?: Record
         text: `${tool === 'amend_pending_action' ? 'Corrected' : 'Drafted'} for read-back: ${String(r.read_back ?? '')}${r.needs_manager_approval ? ' (needs manager)' : ''}`,
         tone: 'wait',
       }
+    case 'look_and_count': {
+      const image = r.photo_url ? String(r.photo_url) : undefined
+      const what = String(args.what ?? '')
+      if (r.expected == null) return { text: `Counted by camera: ${r.count} ${what}`, tone: 'ok', image }
+      return {
+        text: `Counted by camera: ${r.count} / ${r.expected} ${what} (${String(r.against)})${r.matches ? '' : ', does not match'}`,
+        tone: r.matches ? 'ok' : 'wait',
+        image,
+      }
+    }
+    case 'import_register':
+      return {
+        text:
+          r.kind === 'stock'
+            ? `Brought in a stock register: ${r.products_updated} counts updated, ${r.products_created} new items`
+            : `Brought in a khata: ${r.balances} opening balances`,
+        tone: 'ok',
+      }
+    case 'report_damage':
+      return {
+        text: r.damaged
+          ? `Damage photo${r.shipment_id ? ` for shipment #${r.shipment_id}` : ''}: ${String(r.description ?? '')}`
+          : 'Camera check: no damage seen',
+        tone: r.damaged ? 'stop' : 'ok',
+        image: r.photo_url ? String(r.photo_url) : undefined,
+      }
     case 'confirm_action':
       if (status === 'sent_for_approval') return { text: String(r.message ?? 'Sent to the manager'), tone: 'wait' }
       return { text: `Saved: ${String(r.message ?? `shipment #${r.shipment_id} ${r.shipment_status}`)}`, tone: 'ok' }
@@ -418,6 +449,7 @@ export interface TimelineItem {
   who?: string
   at?: string
   title?: string
+  image?: string
 }
 
 export function Timeline({ items, empty, max = 'max-h-72' }: { items: TimelineItem[]; empty: string; max?: string }) {
@@ -441,6 +473,11 @@ export function Timeline({ items, empty, max = 'max-h-72' }: { items: TimelineIt
             </span>
           )}
           {t.text}
+          {t.image && (
+            <a href={withToken(t.image)} target="_blank" rel="noreferrer" className="mt-1.5 block w-fit">
+              <img src={withToken(t.image)} alt="Camera photo" loading="lazy" className="h-20 rounded-lg object-cover" />
+            </a>
+          )}
         </li>
       ))}
     </ol>

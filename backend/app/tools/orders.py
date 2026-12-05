@@ -26,7 +26,7 @@ from app.tools.shipment import UNIT_WORDS
 async def resolve_customer(db: AsyncSession, spoken: str) -> tuple[str | None, list[str]]:
     """A known customer name for what was said ("sharma trader" -> "Sharma Traders")."""
     names = set((await db.scalars(select(SalesOrder.customer))).all())
-    names |= set((await db.scalars(select(LedgerEntry.party).where(LedgerEntry.type.in_(["sale", "payment"])))).all())
+    names |= set((await db.scalars(select(LedgerEntry.party).where(LedgerEntry.type.in_(["sale", "payment", "opening_due"])))).all())
     ranked = process.extract(spoken, sorted(names), scorer=fuzz.WRatio, processor=default_process, limit=3)
     if ranked and ranked[0][1] >= 85 and (len(ranked) == 1 or ranked[0][1] - ranked[1][1] >= 8):
         return ranked[0][0], []

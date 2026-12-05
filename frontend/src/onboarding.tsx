@@ -289,6 +289,10 @@ export function StartStore() {
         {busy ? 'Adding…' : 'Start from a sample catalogue'}
       </button>
       <p className="-mt-2 text-[14px] text-ink-soft">24 everyday items (rice, atta, oil, biscuits…) with Hindi and Marathi names, prices, and zero stock.</p>
+      <button className={ghostCls} onClick={() => navigate('/manager/import', true)}>
+        Photograph your stock register
+      </button>
+      <p className="-mt-2 text-[14px] text-ink-soft">KaamAI reads the handwritten pages; you check each item before it's saved.</p>
       <button className={ghostCls} onClick={() => navigate('/manager/team?welcome=1', true)}>
         Skip: I'll add stock from a supplier bill
       </button>

@@ -523,6 +523,7 @@ class StoreIn(BaseModel):
     gstin: str | None = Field(default=None, max_length=20)
     approval_limits: dict[str, int | None] | None = None
     restricted_skus: dict[str, str] | None = None
+    lead_time_days: int | None = Field(default=None, ge=1, le=60)
 
 
 @router.patch("/store")
@@ -539,6 +540,8 @@ async def update_store(body: StoreIn, me: StoreAdmin) -> dict:
                                            if k in LIMITS and v is not None and v >= 0}
         if body.restricted_skus is not None:
             settings["restricted_skus"] = {k.strip(): v.strip() for k, v in body.restricted_skus.items() if k.strip()}
+        if body.lead_time_days is not None:
+            settings["lead_time_days"] = body.lead_time_days
         s.settings = settings
         _audit(db, me.employee_id, "update_store", body.model_dump(exclude_none=True), me.store_id)
     return {"ok": True}

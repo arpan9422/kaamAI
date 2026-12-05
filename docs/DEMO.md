@@ -46,6 +46,18 @@ Every beat below is rehearsed by `python -m bench.demo --mode hold`. That script
 | Anil | Lets them in as Supervisor, then **Remove access** | Their phone is signed out on its next tap | Access can be taken away at once. |
 | Presenter | Signs in on the floor phone with code `NASHK2` (Raju's login) and asks for biscuit stock | 30 cartons, not Pune's 120. Order 4521 is a different customer. | Each store sees only its own data, even with the same products and order numbers. |
 
+## Extra beats: Gemini sees, reads and plans (about 90 seconds)
+
+| Who | Does / says | They see | What it proves |
+|---|---|---|---|
+| Ramesh (phone) | During a call, taps the **camera** button next to the mic and points it at a stack of cartons. Says **"Order 4521 ke cartons dekh ke gino."** | The phone shows what KaamAI sees. It answers "I count 43; the order says 60", and the desk feed shows *Counted by camera: 43 / 60* with the photo. | Gemini Live sees through the camera while you talk. The count is kept as proof and changes nothing by itself; a change still needs a read-back and a yes. |
+| Ramesh | Points at a torn, wet carton: **"Ye carton phat gaya hai."** | "Damage photo for shipment N: two cartons crushed and wet." | Damage evidence for a partial delivery or a supplier claim, in one sentence. |
+| Anil (laptop) | **From paper**: picks *Stock register*, adds a photo of a handwritten Hindi register page, taps **Read the pages** | A table: each written row, the matched product (or *New item* with Hindi and Marathi names), count and rate. Unclear rows are marked *check this*. | A shop moves off paper in minutes. Nothing is saved until a person checks the rows and taps **Save**. |
+| Anil | **Reorder** | Items running out, grouped by supplier. Some say **Gemini**: "Makar Sankranti in 40 days: rice demand rises", with the sales-only number beside it. | The numbers come from our records; Gemini only adjusts them, within limits, and says why. |
+| Anil | **Approve order**, then **Send to supplier**, then later **Goods arrived** | The purchase order text goes to the phone's share sheet (WhatsApp, SMS). *Goods arrived* opens *Stock aaya* already filled from the order. | The owner decides and sends; receiving still goes through the price check and limits. |
+
+Before this part: a sample register page and a carton stack (or a printed photo of one). On a demo key, Google Search grounding can run out of quota; Reorder then asks Gemini with only the built-in festival calendar and still shows reasons.
+
 ## If something goes wrong on stage
 
 | Problem | What to do |

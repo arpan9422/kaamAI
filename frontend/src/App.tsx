@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useState } from 'react'
+import { CameraButton, CameraPreview, useCamera } from './camera'
 import { MyShipments, StockPage, type ShipmentAction } from './pages'
 import { useScreen } from './screen'
 import { DispatchSheet, PaymentSheet, ReceiveSheet, ShipmentActionSheet } from './sheets'
@@ -21,6 +22,7 @@ export default function App({ tab }: { tab: Tab }) {
   const employeeId = user?.id ?? null
   const voice = useVoice(employeeId)
   const live = voice.status === 'live'
+  const camera = useCamera(live, voice.sendJson)
 
   const toggle = live ? voice.stop : voice.start
   const hold = voice.mode === 'hold'
@@ -93,8 +95,12 @@ export default function App({ tab }: { tab: Tab }) {
           <div className="hidden flex-col items-center gap-5 pt-4 lg:flex">
             <MicDial {...micProps} />
             <StatusLine status={voice.status} speaking={voice.speaking} hold={hold} holding={voice.holding} replyMs={voice.replyMs} />
-            <TalkControls mode={voice.mode} onMode={voice.setMode} live={live} onEnd={voice.stop} />
+            <div className="flex items-center gap-3">
+              <TalkControls mode={voice.mode} onMode={voice.setMode} live={live} onEnd={voice.stop} />
+              <CameraButton camera={camera} live={live} />
+            </div>
           </div>
+          <CameraPreview camera={camera} />
           <ConnectionNote text={voice.notice} />
           {voice.error && <ErrorNote error={voice.error} />}
           <Challan items={voice.actions} busy={busy} onConfirm={() => void tap('confirm')} onCancel={() => void tap('cancel')} />
@@ -130,6 +136,7 @@ export default function App({ tab }: { tab: Tab }) {
       <div className="fixed inset-x-0 bottom-0 z-20 border-t border-ink/10 bg-floor/95 px-4 pt-3 pb-[max(12px,env(safe-area-inset-bottom))] backdrop-blur lg:hidden">
         <div className="mx-auto flex max-w-xl items-center gap-3">
           <MicDial compact {...micProps} />
+          <CameraButton compact camera={camera} live={live} />
           <div className="min-w-0 flex-1">
             <div className="flex items-center justify-between gap-2">
               <StatusLine compact status={voice.status} speaking={voice.speaking} hold={hold} holding={voice.holding} replyMs={voice.replyMs} />

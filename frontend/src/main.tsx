@@ -19,7 +19,7 @@ const EMPLOYEE_TABS: Tab[] = ['talk', 'shipments', 'stock']
  *   /invite/:token         accept an invite link
  *   /stores                switch store, or add / join another
  *   /employee/:page        talk | shipments | stock                    (everyone in a store)
- *   /manager/:page         overview | money | stock | insights | policies | team | store
+ *   /manager/:page         overview | money | stock | reorder | import | insights | policies | team | store
  *                          (the desk: positions that approve, run the team or see the money;
  *                          each page also needs its own permission)
  * Anything else goes to your own home page.

@@ -1,0 +1,39 @@
+# Festivals and seasons that move what Indian kirana / FMCG wholesalers sell.
+# Dates are approximate (lunar calendars shift each year); smart reorder asks Gemini
+# to check them with Google Search before relying on them. Edit freely.
+- name: Christmas and New Year
+  date: 2026-12-25
+  goods: cakes, biscuits, chocolates, soft drinks, dry fruits
+- name: Makar Sankranti / Pongal / Lohri
+  date: 2027-01-14
+  goods: til (sesame), jaggery (gur), groundnuts, rice, ghee
+- name: Wedding season (Jan to Mar)
+  date: 2027-01-20
+  goods: rice, oil, ghee, sugar, besan, dry fruits, in bulk
+- name: Holi
+  date: 2027-03-22
+  goods: maida, sugar, ghee, oil, khoya, gujiya items, soft drinks
+- name: Ramzan and Eid al-Fitr
+  date: 2027-03-10
+  goods: dates, sevai (vermicelli), sugar, dry fruits, milk powder, basmati rice
+- name: Gudi Padwa / Ugadi
+  date: 2027-04-07
+  goods: sugar, jaggery, puran items, toor dal, chana dal
+- name: Eid al-Adha
+  date: 2027-05-17
+  goods: basmati rice, oil, ghee, spices
+- name: Monsoon starts
+  date: 2027-06-10
+  goods: tea, biscuits, besan; less fresh stock moves; keep bags dry
+- name: Raksha Bandhan
+  date: 2027-08-17
+  goods: sweets, dry fruits, chocolates, gift packs
+- name: Ganesh Chaturthi (big in Maharashtra)
+  date: 2027-09-04
+  goods: modak flour, rice flour, jaggery, coconut, ghee, sugar
+- name: Navratri
+  date: 2027-09-30
+  goods: sabudana, kuttu atta, singhara atta, rock salt, groundnuts, fasting items
+- name: Diwali
+  date: 2027-10-29
+  goods: oil, ghee, sugar, maida, besan, dry fruits, gift packs, biscuits

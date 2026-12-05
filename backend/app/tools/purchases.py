@@ -166,7 +166,7 @@ async def get_last_price(ctx: ToolContext, db: AsyncSession, args: LastPriceIn) 
 # ---------------------------------------------------------------- paying suppliers
 
 async def resolve_supplier(db: AsyncSession, spoken: str) -> tuple[str | None, list[str]]:
-    names = sorted(set((await db.scalars(select(LedgerEntry.party).where(LedgerEntry.type == "purchase"))).all()))
+    names = sorted(set((await db.scalars(select(LedgerEntry.party).where(LedgerEntry.type.in_(["purchase", "opening_payable"])))).all()))
     ranked = process.extract(spoken, names, scorer=fuzz.WRatio, processor=default_process, limit=3)
     if ranked and ranked[0][1] >= 85 and (len(ranked) == 1 or ranked[0][1] - ranked[1][1] >= 8):
         return ranked[0][0], []

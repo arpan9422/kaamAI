@@ -3,19 +3,21 @@
 import asyncio
 import json
 from datetime import UTC, datetime
+from decimal import Decimal
 
-from typing import Annotated
+from typing import Annotated, Literal
 
-from fastapi import APIRouter, Depends, Header, HTTPException, Request, UploadFile
+from fastapi import APIRouter, Depends, Form, Header, HTTPException, Request, UploadFile
 from fastapi.responses import FileResponse, StreamingResponse
 from pydantic import BaseModel, Field
 from sqlalchemy import func, select
 
-from app import approvals, bills, events, knowledge
+from app import approvals, bills, events, importer, knowledge, reorder
 from app.analytics import analytics
 from app.db import SessionLocal
 from app.models import (ApprovalTask, Attachment, AuditEvent, Delivery, Document, Employee, Inventory, LedgerEntry,
-                        Membership, PendingAction, Product, Purchase, SalesOrder, Shipment, ShipmentItem)
+                        Membership, PendingAction, Product, Purchase, PurchaseOrder, PurchaseOrderLine, SalesOrder,
+                        Shipment, ShipmentItem, Store)
 from app.pnl import period_start, profit_and_loss, signed_total, stock_value
 from app.auth import User, current_user, login_with_pin, manager_only, requires
 from app.config import get_settings
@@ -174,7 +176,7 @@ async def summary(_: Manager) -> dict:
 @router.get("/balances")
 async def balances(_: SeeMoney) -> list[dict]:
     async with SessionLocal() as db:
-        parties = (await db.scalars(select(LedgerEntry.party).where(LedgerEntry.type == "sale").distinct())).all()
+        parties = (await db.scalars(select(LedgerEntry.party).where(LedgerEntry.type.in_(["sale", "opening_due"])).distinct())).all()
         out = [{"party": p, "outstanding": str(due)} for p in parties if (due := await outstanding(db, p)) != 0]
     return sorted(out, key=lambda r: -float(r["outstanding"]))
 
@@ -233,7 +235,7 @@ async def purchases(_: SeeCosts, limit: int = 20, sku: str | None = None) -> lis
 @router.get("/payables")
 async def payables(_: SeeMoney) -> list[dict]:
     async with SessionLocal() as db:
-        names = (await db.scalars(select(LedgerEntry.party).where(LedgerEntry.type == "purchase").distinct())).all()
+        names = (await db.scalars(select(LedgerEntry.party).where(LedgerEntry.type.in_(["purchase", "opening_payable"])).distinct())).all()
         out = [{"supplier": n, "we_owe": str(await payable(db, n))} for n in names]
     return sorted(out, key=lambda r: -float(r["we_owe"]))
 
@@ -266,6 +268,110 @@ async def scan_bill(body: ScanIn) -> dict:
         return await bills.scan_attachment(body.attachment_id)
     except bills.BillError as e:
         raise HTTPException(400, str(e)) from e
+
+
+# ---------------------------------------------------------------- paper register import
+
+def _can_import(user: User, kind: str) -> None:
+    need = "see_costs" if kind == "stock" else "see_money"
+    if not (user.can("manage_store") or user.can(need)):
+        raise HTTPException(403, f"Your position ({user.position}) can't bring in a "
+                                 f"{'stock register' if kind == 'stock' else 'khata'}.")
+
+
+@router.post("/import/scan")
+async def import_scan(user: Me, kind: Annotated[importer.Kind, Form()], files: list[UploadFile]) -> dict:
+    _can_import(user, kind)
+    photos = [(await f.read(), f.content_type or "") for f in files]
+    try:
+        return await importer.scan(photos, kind, user)
+    except importer.ImportError_ as e:
+        raise HTTPException(400, str(e)) from e
+
+
+@router.post("/import/commit")
+async def import_commit(body: importer.CommitIn, user: Me) -> dict:
+    _can_import(user, body.kind)
+    try:
+        return await importer.commit(body, user)
+    except importer.ImportError_ as e:
+        raise HTTPException(400, str(e)) from e
+
+
+# ---------------------------------------------------------------- smart reorder and purchase orders
+
+@router.get("/reorder")
+async def reorder_suggestions(user: SeeCosts, ai: bool = True) -> dict:
+    async with SessionLocal() as db:
+        return await reorder.suggestions(db, user.store_id, ai=ai)
+
+
+def _po(po: PurchaseOrder, store: Store) -> dict:
+    return {"id": po.id, "supplier": po.supplier, "status": po.status, "note": po.note, "created_at": po.created_at,
+            "lines": [{"sku": ln.product.sku, "name": ln.product.name, "unit": ln.product.unit,
+                       "quantity": ln.quantity, "rate": str(ln.rate) if ln.rate is not None else None,
+                       "reason": ln.reason} for ln in po.lines],
+            "text": reorder.order_text(po, store)}
+
+
+@router.get("/purchase-orders")
+async def list_purchase_orders(user: SeeCosts) -> list[dict]:
+    async with SessionLocal() as db:
+        store = await db.get(Store, user.store_id)
+        pos = (await db.scalars(select(PurchaseOrder).order_by(PurchaseOrder.id.desc()).limit(30))).all()
+        return [_po(po, store) for po in pos]
+
+
+class POLineIn(BaseModel):
+    sku: str
+    quantity: int = Field(gt=0, le=1_000_000)
+    rate: Decimal | None = Field(default=None, ge=0)
+    reason: str | None = Field(default=None, max_length=300)
+
+
+class POIn(BaseModel):
+    supplier: str = Field(min_length=1, max_length=200)
+    note: str | None = Field(default=None, max_length=500)
+    lines: list[POLineIn] = Field(min_length=1, max_length=200)
+
+
+@router.post("/purchase-orders")
+async def create_purchase_order(body: POIn, user: SeeCosts) -> dict:
+    """The owner approved these lines: keep them as a purchase order, ready to send."""
+    async with SessionLocal() as db, db.begin():
+        products = {p.sku: p for p in (await db.scalars(select(Product).where(
+            Product.sku.in_([ln.sku for ln in body.lines])))).all()}
+        missing = [ln.sku for ln in body.lines if ln.sku not in products]
+        if missing:
+            raise HTTPException(400, f"Unknown items: {', '.join(missing)}")
+        po = PurchaseOrder(supplier=body.supplier.strip(), note=body.note, created_by=user.employee_id,
+                           lines=[PurchaseOrderLine(product_id=products[ln.sku].id, quantity=ln.quantity,
+                                                    rate=ln.rate, reason=ln.reason) for ln in body.lines])
+        db.add(po)
+        db.add(AuditEvent(session_id="reorder", actor_id=user.employee_id, tool="create_purchase_order",
+                          input=json.loads(body.model_dump_json()), result={"supplier": po.supplier}, status="ok"))
+        await db.flush()
+        po_id = po.id
+    async with SessionLocal() as db:
+        return _po(await db.get(PurchaseOrder, po_id), await db.get(Store, user.store_id))
+
+
+class POStatusIn(BaseModel):
+    status: Literal["sent", "received", "cancelled"]
+
+
+@router.post("/purchase-orders/{po_id}")
+async def set_purchase_order_status(po_id: int, body: POStatusIn, user: SeeCosts) -> dict:
+    allowed = {"draft": {"sent", "received", "cancelled"}, "sent": {"received", "cancelled"}}
+    async with SessionLocal() as db, db.begin():
+        po = await db.get(PurchaseOrder, po_id, with_for_update=True)
+        if not po:
+            raise HTTPException(404, "No such purchase order.")
+        if body.status not in allowed.get(po.status, set()):
+            raise HTTPException(409, f"This order is already {po.status}.")
+        po.status = body.status
+    async with SessionLocal() as db:
+        return _po(await db.get(PurchaseOrder, po_id), await db.get(Store, user.store_id))
 
 
 # ---------------------------------------------------------------- SOP documents

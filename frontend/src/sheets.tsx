@@ -356,14 +356,24 @@ function PriceBadge({ rate, last }: { rate: number; last?: LastBuy }) {
   )
 }
 
-export function ReceiveSheet(props: { screen: Screen; onClose: () => void; sku?: string; employeeId: number | null }) {
-  const { screen, onClose, sku, employeeId } = props
+export interface ReceivePrefill {
+  supplier: string
+  ref?: string
+  lines: { sku: string; quantity: number; rate: number | null }[]
+}
+
+export function ReceiveSheet(props: { screen: Screen; onClose: () => void; sku?: string; employeeId: number | null; prefill?: ReceivePrefill }) {
+  const { screen, onClose, sku, employeeId, prefill } = props
   const [rows, setRows] = useState<StockRow[]>([])
   const [lastBuy, setLastBuy] = useState<Record<string, LastBuy>>({})
   const [suppliers, setSuppliers] = useState<string[]>([])
-  const [lines, setLines] = useState<Line[]>([newLine(sku)])
-  const [supplier, setSupplier] = useState('')
-  const [billRef, setBillRef] = useState('')
+  const [lines, setLines] = useState<Line[]>(() =>
+    prefill?.lines.length
+      ? prefill.lines.map((l) => newLine(l.sku, String(l.quantity), l.rate != null ? String(l.rate) : ''))
+      : [newLine(sku)],
+  )
+  const [supplier, setSupplier] = useState(prefill?.supplier ?? '')
+  const [billRef, setBillRef] = useState(prefill?.ref ?? '')
   const [bill, setBill] = useState<{ id: number; url: string; preview: string } | null>(null)
   const [billBusy, setBillBusy] = useState<'upload' | 'read' | null>(null)
   const [billNote, setBillNote] = useState<string | null>(null)

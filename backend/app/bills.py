@@ -36,7 +36,8 @@ def upload_dir() -> Path:
     return d
 
 
-async def save_upload(data: bytes, mime: str, employee_id: int | None, kind: str = "bill") -> Attachment:
+def store_file(data: bytes, mime: str) -> str:
+    """Check and write an upload; returns the stored file name."""
     if mime not in ALLOWED:
         raise BillError("Upload a photo (JPG, PNG, WEBP, HEIC) or a PDF of the bill.")
     if len(data) > MAX_BYTES:
@@ -45,6 +46,11 @@ async def save_upload(data: bytes, mime: str, employee_id: int | None, kind: str
         raise BillError("The file is empty.")
     name = f"{uuid.uuid4().hex}{ALLOWED[mime]}"
     (upload_dir() / name).write_bytes(data)
+    return name
+
+
+async def save_upload(data: bytes, mime: str, employee_id: int | None, kind: str = "bill") -> Attachment:
+    name = store_file(data, mime)
     async with SessionLocal() as db, db.begin():
         a = Attachment(kind=kind, path=name, mime=mime, size=len(data), uploaded_by=employee_id)
         db.add(a)
@@ -86,32 +92,40 @@ SCHEMA = {
 }
 
 
-async def read_bill_image(data: bytes, mime: str) -> dict:
+async def ask_images(images: list[tuple[bytes, str]], prompt: str, schema: dict,
+                     busy: str = "Photo reading is busy right now. Try again in a minute.") -> dict:
+    """Send photos and a prompt to the Gemini vision model and get JSON back in `schema`.
+    Busy or rate-limited models fall through to the next one in the list."""
     s = get_settings()
     if not s.gemini_api_key:
-        raise BillError("Bill reading needs GEMINI_API_KEY on the server.")
+        raise BillError("Reading photos needs GEMINI_API_KEY on the server.")
     client = genai.Client(api_key=s.gemini_api_key, http_options=types.HttpOptions(api_version="v1beta"))
     models = [s.gemini_vision_model, *[m.strip() for m in s.gemini_vision_fallbacks.split(",") if m.strip()]]
+    parts = [types.Part.from_bytes(data=d, mime_type=m) for d, m in images]
     resp = None
     for model in models:
         try:
             resp = await client.aio.models.generate_content(
                 model=model,
-                contents=[types.Part.from_bytes(data=data, mime_type=mime), PROMPT],
+                contents=[*parts, prompt],
                 config=types.GenerateContentConfig(response_mime_type="application/json",
-                                                   response_json_schema=SCHEMA, temperature=0),
+                                                   response_json_schema=schema, temperature=0),
             )
             break
         except genai_errors.APIError as e:
-            # Busy or rate-limited: try the next model rather than fail the employee.
             if e.code in (429, 500, 503) and model != models[-1]:
-                log.warning("bill reading: %s returned %s, trying next model", model, e.code)
+                log.warning("photo reading: %s returned %s, trying next model", model, e.code)
                 continue
-            raise BillError("Bill reading is busy right now. Fill the form by hand or try again in a minute.") from e
+            raise BillError(busy) from e
     try:
         return json.loads(resp.text or "{}")
     except json.JSONDecodeError as e:
-        raise BillError("Could not read that bill. Try a clearer, straight photo.") from e
+        raise BillError("Could not read that photo. Try a clearer, straight photo.") from e
+
+
+async def read_bill_image(data: bytes, mime: str) -> dict:
+    return await ask_images([(data, mime)], PROMPT, SCHEMA,
+                            busy="Bill reading is busy right now. Fill the form by hand or try again in a minute.")
 
 
 async def match_bill(extracted: dict) -> dict:

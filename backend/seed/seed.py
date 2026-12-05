@@ -126,6 +126,7 @@ HISTORY_CUSTOMERS = [("Kulkarni Stores", "Pune"), ("Shinde Mart", "Satara"), ("D
 SOP_DIR = Path(__file__).with_name("sops")
 
 TABLES = [
+    "purchase_order_lines", "purchase_orders",
     "invites", "memberships", "positions", "stores",
     "documents", "purchases", "attachments", "audit_events", "approval_tasks", "pending_actions", "ledger_entries", "deliveries",
     "shipment_items", "shipments", "sales_order_lines", "sales_orders", "inventory",

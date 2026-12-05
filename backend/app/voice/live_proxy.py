@@ -3,6 +3,8 @@
 Browser -> server:  binary frames = 16 kHz mono PCM16 mic audio
                     (?resume=<session_id> reconnects into a dropped session)
                     text frames   = {"type": "text", "text": ...} | {"type": "stop"}
+                                    | {"type": "frame", "jpeg": <base64>}  (camera on, ~1 a second)
+                                    | {"type": "camera", "on": false}
 Server -> browser:  binary frames = 24 kHz mono PCM16 agent speech
                     text frames   = JSON events (transcript, tool_result, pending_action,
                                     interrupted, turn_complete, error, ready)
@@ -13,6 +15,8 @@ memory (app.agent.memory), which also keeps the Live resumption handle so a
 dropped connection continues the same conversation."""
 
 import asyncio
+import base64
+import binascii
 import contextlib
 import json
 import logging
@@ -31,10 +35,13 @@ from app.db import SessionLocal
 from app.permissions import Member, describe
 from app.session_state import SessionState
 from app.tools import ToolContext, declarations, execute
+from app.tools.vision import set_frame
 
 log = logging.getLogger(__name__)
 PROMPT_FILE = Path(__file__).resolve().parent.parent / "agent" / "system_prompt.md"
 MIC_MIME = "audio/pcm;rate=16000"
+MAX_FRAME = 400_000  # bytes of JPEG; the phone sends about 768 px at 0.6 quality
+JPEG_START = bytes([0xFF, 0xD8])
 
 
 LANGUAGE_NAMES = {"marathi": "Marathi", "hindi": "Hindi", "english": "English", "hinglish": "Hinglish (Hindi-English mix)"}
@@ -246,6 +253,18 @@ async def voice_session(ws: WebSocket, member: Member, greet: bool = True,
                     data = json.loads(msg["text"])
                     if data.get("type") == "stop":
                         return
+                    if data.get("type") == "frame" and data.get("jpeg"):
+                        try:
+                            jpeg = base64.b64decode(data["jpeg"], validate=True)
+                        except (binascii.Error, ValueError):
+                            continue
+                        if 0 < len(jpeg) <= MAX_FRAME and jpeg.startswith(JPEG_START):
+                            set_frame(ctx, jpeg)  # kept for look_and_count / report_damage
+                            await live.send_realtime_input(video=types.Blob(data=jpeg, mime_type="image/jpeg"))
+                        continue
+                    if data.get("type") == "camera" and not data.get("on"):
+                        ctx.extra.pop("frame", None)
+                        continue
                     if data.get("type") == "audio_end":
                         await live.send_realtime_input(audio_stream_end=True)
                         continue

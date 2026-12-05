@@ -328,6 +328,11 @@ export function useVoice(employeeId: number | null) {
     }
   }, [])
 
+  /** A control message on the open socket (camera frames, camera off). Dropped if offline. */
+  const sendJson = useCallback((msg: Record<string, unknown>) => {
+    if (ws.current?.readyState === WebSocket.OPEN) ws.current.send(JSON.stringify(msg))
+  }, [])
+
   const showBlocked = useCallback((tool: string, error: string) => {
     setActions((prev) => mergeAction(prev, { id: -++seq, kind: tool, summary: error, risk: 'high', status: 'blocked' }))
   }, [])
@@ -372,6 +377,6 @@ export function useVoice(employeeId: number | null) {
 
   return {
     status, error, notice, lines, actions, tools, speaking, level, sessionId, commits, applyEvents, showBlocked,
-    mode, setMode, holding, pressStart, pressEnd, replyMs, start, stop, sendText, ask, muted, setMuted,
+    mode, setMode, holding, pressStart, pressEnd, replyMs, start, stop, sendText, ask, muted, setMuted, sendJson,
   }
 }
