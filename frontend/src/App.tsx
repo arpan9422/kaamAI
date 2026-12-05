@@ -6,7 +6,7 @@ import { DispatchSheet, PaymentSheet, ReceiveSheet, ShipmentActionSheet } from '
 import { useAuth } from './auth'
 import { Challan, describe, LiveDot, Timeline, TopBar } from './ui'
 import { useVoice, type PendingAction, type ToolEvent } from './useVoice'
-import { ConnectionNote, Conversation, ErrorNote, MicDial, StatusLine, TalkControls, TypeBox } from './voice-ui'
+import { ConnectionNote, Conversation, CreditsPausedNote, ErrorNote, MicDial, StatusLine, TalkControls, TypeBox } from './voice-ui'
 
 export type Tab = 'talk' | 'shipments' | 'stock'
 type Open =
@@ -102,6 +102,7 @@ export default function App({ tab }: { tab: Tab }) {
           </div>
           <CameraPreview camera={camera} />
           <ConnectionNote text={voice.notice} />
+          {voice.creditsPaused && <CreditsPausedNote />}
           {voice.error && <ErrorNote error={voice.error} />}
           <Challan items={voice.actions} busy={busy} onConfirm={() => void tap('confirm')} onCancel={() => void tap('cancel')} />
           {tapProblem && <ErrorNote error={tapProblem} />}

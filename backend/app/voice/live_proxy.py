@@ -28,7 +28,7 @@ from fastapi import WebSocket, WebSocketDisconnect
 from google import genai
 from google.genai import types
 
-from app import events
+from app import credits, events
 from app.agent import memory
 from app.config import get_settings
 from app.db import SessionLocal
@@ -109,6 +109,8 @@ class Conversation:
         self.handle: str | None = None
         # Tokens Gemini billed for the current reply, by modality (for cost per shipment).
         self.usage: dict[str, int] = {}
+        # The same, summed over the whole turn: kept with the turn's credit charge.
+        self.turn_usage: dict[str, int] = {}
 
     def add_usage(self, um) -> None:
         def add(key: str, n: int | None) -> None:
@@ -193,6 +195,13 @@ async def voice_session(ws: WebSocket, member: Member, greet: bool = True,
         await ws.close()
         return
 
+    try:  # a store whose AI credits are used up does not open a call
+        await credits.ensure(member.store_id)
+    except credits.CreditsPaused as e:
+        await emit({"type": "credits_paused", "error": str(e)})
+        await ws.close(code=4402, reason="AI credits used up")
+        return
+
     employee = member
     use_memory = settings.memory_enabled
 
@@ -273,6 +282,30 @@ async def voice_session(ws: WebSocket, member: Member, greet: bool = True,
                         await emit({"type": "transcript", "role": "user", "text": data["text"]})
                         await live.send_realtime_input(text=data["text"])
 
+        ending = False  # credits ran out: one last spoken line, then the call closes
+
+        async def charge_turn() -> bool:
+            """Charge the finished turn. True once the call should end (credits ran out)."""
+            nonlocal ending
+            usage, convo.turn_usage = convo.turn_usage, {}
+            if ending:  # the closing line has been said
+                await ws.close(code=4402, reason="AI credits used up")
+                return True
+            try:
+                b = await credits.spend(member.store_id, "voice_turn", employee_id=employee_id,
+                                        meta={"session": session_id, "tokens": usage})
+            except Exception:  # noqa: BLE001  never let accounting break a live call
+                log.warning("credits: could not charge a voice turn", exc_info=True)
+                return False
+            if b and b.paused:
+                ending = True
+                await emit({"type": "credits_paused", "error": credits.PAUSED_MESSAGE})
+                await live.send_realtime_input(text=(
+                    f"(The store's AI credits are used up. In one short sentence in {language_name(employee)}, tell "
+                    "the employee: AI credits are finished, ask the owner to recharge; entries by hand on the "
+                    "screen still work. Say nothing else and call no tools.)"))
+            return False
+
         async def downstream() -> None:
             while True:
                 async for msg in live.receive():
@@ -300,6 +333,8 @@ async def voice_session(ws: WebSocket, member: Member, greet: bool = True,
                         if sc.turn_complete:
                             await emit({"type": "turn_complete", **convo.turn_stats()})
                             record(convo.take_turn())
+                            if await charge_turn():
+                                return
                     if msg.tool_call:
                         responses = []
                         for fc in msg.tool_call.function_calls or []:
@@ -320,6 +355,8 @@ async def voice_session(ws: WebSocket, member: Member, greet: bool = True,
                         await emit({"type": "vad", "state": "start" if kind.endswith("SOS") else "end"})
                     if msg.usage_metadata:
                         convo.add_usage(msg.usage_metadata)
+                        for k, v in convo.usage.items():
+                            convo.turn_usage[k] = convo.turn_usage.get(k, 0) + v
                         # Billing data (tokens by modality) for cost tracking.
                         await emit({"type": "usage", **convo.usage})
                         convo.usage = {}

@@ -34,6 +34,8 @@ EMPLOYEES = [
     ("Kavita Joshi", "manager", "marathi", "kavita", "5555", "kavita@example.com"),
 ]
 
+DEMO_CREDITS = 5000
+
 STORES = [
     # id, code, name, city
     (1, "PUNE01", "KaamAI Demo Warehouse", "Pune"),
@@ -126,6 +128,7 @@ HISTORY_CUSTOMERS = [("Kulkarni Stores", "Pune"), ("Shinde Mart", "Satara"), ("D
 SOP_DIR = Path(__file__).with_name("sops")
 
 TABLES = [
+    "credit_ledger", "credit_accounts",
     "purchase_order_lines", "purchase_orders",
     "invites", "memberships", "positions", "stores",
     "documents", "purchases", "attachments", "audit_events", "approval_tasks", "pending_actions", "ledger_entries", "deliveries",
@@ -145,6 +148,11 @@ async def seed(history: bool = True, sops: bool = True) -> None:
     with unscoped():
         async with SessionLocal() as db, db.begin():
             await _stores_and_people(db)
+    from app import credits
+
+    for store_id, *_ in STORES:  # a demo never stalls on credits
+        await credits.start_trial(store_id)
+        await credits.grant(store_id, "topup", DEMO_CREDITS, ref="seed", note="Demo credits")
     with store_scope(1):
         await _store1(history)
     with store_scope(2):

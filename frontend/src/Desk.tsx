@@ -6,6 +6,7 @@ import { JoinRequests, TeamPage } from './team'
 import { StorePage } from './store'
 import { ImportPage } from './importer'
 import { ReorderPage } from './reorder'
+import { CreditsBanner, CreditsPage, type CreditBalance } from './credits'
 import { PaySupplierSheet, ReceiveSheet, UndoSheet, type ReceivePrefill } from './sheets'
 import { useAuth } from './auth'
 import { StockWatch, type StockRow } from './stockwatch'
@@ -58,7 +59,7 @@ const LOW = 20
 const time = (iso: string) => new Date(iso).toLocaleTimeString('en-IN', { hour: '2-digit', minute: '2-digit' })
 const getJSON = <T,>(url: string): Promise<T> => apiFetch(url).then((r) => r.json())
 
-export type DeskPage = 'overview' | 'money' | 'stock' | 'reorder' | 'import' | 'insights' | 'policies' | 'team' | 'store'
+export type DeskPage = 'overview' | 'money' | 'stock' | 'reorder' | 'import' | 'insights' | 'policies' | 'team' | 'store' | 'credits'
 export { deskPages }
 
 /** The manager's desk; the page comes from the URL (/manager/:page). */
@@ -83,6 +84,7 @@ export default function Desk({ page }: { page: DeskPage }) {
   const [undoing, setUndoing] = useState<{ id: number; summary: string } | null>(null)
   // Bumps on every live event so the money panels refresh with the floor.
   const [version, setVersion] = useState(0)
+  const [credits, setCredits] = useState<CreditBalance | null>(null)
   const screen = useScreen(managerId, null)
 
   const decidedRef = useRef(decided)
@@ -92,6 +94,7 @@ export default function Desk({ page }: { page: DeskPage }) {
     // Only what this position may see; the server refuses the rest anyway.
     const list = <T,>(url: string, allowed = true): Promise<T[]> =>
       allowed ? apiFetch(url).then((r) => (r.ok ? r.json() : [])) : Promise.resolve([])
+    void getJSON<CreditBalance>('/api/credits/balance').then(setCredits).catch(() => {})
     const [s, q, inv, b, sh] = await Promise.all([
       getJSON<Summary>('/api/summary'),
       list<Approval>('/api/approvals'),
@@ -129,6 +132,7 @@ export default function Desk({ page }: { page: DeskPage }) {
     es.onerror = () => setFeed('error')
     es.onmessage = (m) => {
       const ev = JSON.parse(m.data)
+      if (ev.type === 'credits' && ev.credits) setCredits(ev.credits)
       if (ev.type === 'activity') setActivity((prev) => (prev.some((a) => a.id === ev.id) ? prev : [ev, ...prev].slice(0, 60)))
       window.clearTimeout(timer)
       timer = window.setTimeout(() => {
@@ -180,6 +184,7 @@ export default function Desk({ page }: { page: DeskPage }) {
     <DeskShell page={page} status={<LiveDot state={feed} label={feed === 'live' ? 'Live' : feed === 'error' ? 'Reconnecting' : 'Connecting'} />}>
 
       <main className="mx-auto w-full max-w-6xl px-4 pt-6 pb-28 sm:px-6 lg:px-10 lg:pt-8">
+        {page !== 'credits' && <CreditsBanner b={credits} />}
         {page === 'overview' && (
           <>
         {summary && <TodayRow s={summary} />}
@@ -325,6 +330,7 @@ export default function Desk({ page }: { page: DeskPage }) {
         )}
         {page === 'team' && <TeamPage version={version} />}
         {page === 'store' && <StorePage />}
+        {page === 'credits' && <CreditsPage version={version} />}
         {page === 'import' && <ImportPage canStock={can('manage_store') || seeCosts} canKhata={can('manage_store') || seeMoney} />}
         {page === 'reorder' && <ReorderPage onReceive={(prefill) => setReceiving({ prefill })} />}
         {page === 'policies' && (

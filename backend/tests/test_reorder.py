@@ -68,7 +68,7 @@ async def test_gemini_change_is_clamped(gemini):
     assert row["quantity"] == 240 and row["reason"] == "Diwali in 10 days" and s["ai"]
     gemini[0]["adjustments"] = [{"sku": "BISC-GLU", "quantity": -40}]
     async with SessionLocal() as db:
-        s = await reorder.suggestions(db, 1, ai=True)
+        s = await reorder.suggestions(db, 1, ai=True, refresh=True)
     assert next(r for r in s["rows"] if r["sku"] == "BISC-GLU")["quantity"] == 0
 
 
@@ -115,6 +115,7 @@ async def test_busy_gemini_is_said_plainly(monkeypatch):
         raise reorder.GeminiUnavailable("429")
 
     monkeypatch.setattr(reorder, "ask_gemini", busy)
+    reorder._ai_cache.clear()
     await sell("BISC-GLU", 280)
     async with SessionLocal() as db:
         s = await reorder.suggestions(db, 1, ai=True)

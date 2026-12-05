@@ -57,6 +57,8 @@ const WRITE_TOOLS = new Set([
 export function useVoice(employeeId: number | null) {
   const [status, setStatus] = useState<Status>('idle')
   const [error, setError] = useState<string | null>(null)
+  // The store's AI credits are used up: voice is off until the owner recharges.
+  const [creditsPaused, setCreditsPaused] = useState(false)
   const [lines, setLines] = useState<Line[]>([])
   const [actions, setActions] = useState<PendingAction[]>([])
   const [tools, setTools] = useState<ToolEvent[]>([])
@@ -134,6 +136,7 @@ export function useVoice(employeeId: number | null) {
     if (!resume) lastSession.current = null
     wanted.current = true
     if (!resume) setError(null)
+    if (!resume) setCreditsPaused(false)
     setStatus('connecting')
     speaker.current ??= new Speaker()
     speaker.current.onActivity = setSpeaking
@@ -225,6 +228,10 @@ export function useVoice(employeeId: number | null) {
         case 'notice':
           setNotice(ev.text)
           break
+        case 'credits_paused':
+          // The server closes the call (code 4402) after one last spoken line; no reconnecting.
+          setCreditsPaused(true)
+          break
         case 'error':
           // Mid-conversation failures reconnect (see onclose); a failure before we ever got going is shown.
           if (!lastSession.current) {
@@ -243,6 +250,14 @@ export function useVoice(employeeId: number | null) {
       setLevel(0)
       // Dropped while in use (wifi, server restart, Gemini session limit): reconnect into the same session.
       const session = lastSession.current
+      if (e.code === 4402) {
+        setCreditsPaused(true)
+        setNotice(null)
+        wanted.current = false
+        lastSession.current = null
+        setStatus('idle')
+        return
+      }
       if (wanted.current && session && e.code !== 4401 && retries.current < 14) {
         const wait = Math.min(5000, 500 * 2 ** retries.current) // about a minute in all
         retries.current += 1
@@ -376,7 +391,7 @@ export function useVoice(employeeId: number | null) {
   }, [])
 
   return {
-    status, error, notice, lines, actions, tools, speaking, level, sessionId, commits, applyEvents, showBlocked,
+    status, error, creditsPaused, notice, lines, actions, tools, speaking, level, sessionId, commits, applyEvents, showBlocked,
     mode, setMode, holding, pressStart, pressEnd, replyMs, start, stop, sendText, ask, muted, setMuted, sendJson,
   }
 }

@@ -21,7 +21,7 @@ from fastapi import APIRouter, Depends, Header, HTTPException, Query
 from pydantic import BaseModel, Field
 from sqlalchemy import func, select
 
-from app import events
+from app import credits, events
 from app.auth import (Person, current_person, current_user, employee_for, firebase_identity, hash_pin,
                       manager_only, requires)
 from app.config import get_settings
@@ -129,6 +129,7 @@ async def start_store(body: StartStoreIn, authorization: str | None = Header(Non
                           joined_at=datetime.now(UTC)))
         _audit(db, person.id, "start_store", {"name": store.name, "city": store.city}, store.id)
         store_id, code = store.id, store.code
+    await credits.start_trial(store_id)
     await _copy_default_sops(store_id)
     return {"store_id": store_id, "code": code}
 

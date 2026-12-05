@@ -11,9 +11,10 @@ from pydantic import BaseModel, Field
 from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from app import bills, llm
+from app import bills, credits, llm
 from app.models import Attachment, Product, SalesOrder, Shipment
 from app.resolve import resolve_from
+from app.tenancy import store_or_none
 from app.tools.registry import ToolContext, tool
 
 FRAME_MAX_AGE = 15  # seconds: an older frame isn't what the worker is pointing at now
@@ -70,6 +71,16 @@ async def count_frame(data: bytes, prompt: str, schema: dict) -> list[dict]:
     if not answers:
         raise bills.BillError("The camera reader is busy right now; count by hand this time.")
     return [{**bills.parse_json(a.text), "model": a.model} for a in answers]
+
+
+async def _no_credits() -> dict | None:
+    try:
+        await credits.ensure(store_or_none())
+    except credits.CreditsPaused as e:
+        return {"ok": False, "error": str(e),
+                "instruction": "Say the store's AI credits are used up, so the camera can't look now: count by hand, "
+                               "and ask the owner to recharge. Nothing was changed."}
+    return None
 
 
 def agree(a: int, b: int) -> bool:
@@ -139,7 +150,10 @@ async def look_and_count(ctx: ToolContext, db: AsyncSession, args: LookAndCountI
     jpeg = latest_frame(ctx)
     if jpeg is None:
         return NO_CAMERA
+    if (paused := await _no_credits()) is not None:
+        return paused
     readings = await count_frame(jpeg, COUNT_PROMPT.format(what=args.what), COUNT_SCHEMA)
+    await credits.spend(store_or_none(), "camera_count", employee_id=ctx.employee_id)
     seen = readings[0]
     count = int(seen.get("count") or 0)
     counts = [{"model": r.get("model"), "count": int(r.get("count") or 0)} for r in readings]
@@ -190,7 +204,10 @@ async def report_damage(ctx: ToolContext, db: AsyncSession, args: ReportDamageIn
     jpeg = latest_frame(ctx)
     if jpeg is None:
         return NO_CAMERA
+    if (paused := await _no_credits()) is not None:
+        return paused
     seen = await read_frame(jpeg, DAMAGE_PROMPT, DAMAGE_SCHEMA)
+    await credits.spend(store_or_none(), "damage_photo", employee_id=ctx.employee_id)
     sid = args.shipment_id or await ctx.state.get_int("last_shipment_id")
     if sid and not await db.get(Shipment, sid):
         sid = None
