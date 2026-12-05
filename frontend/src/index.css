@@ -16,7 +16,35 @@
   --color-hold: #c3292b;
   --color-paper: #fcfbf8;      /* challan paper */
   --color-go: #1f7a4d;
+  --color-on-hazard: #1c2433;  /* text on safety yellow: navy in both modes */
 }
+
+/* Night shift: the same materials under sodium lamps. Every colour above is a CSS
+   variable, so the whole app follows; yellow and the navy on it stay the same. */
+[data-theme="dark"] {
+  --color-floor: #12161d;
+  --color-floor-deep: #1b2029;
+  --color-ink: #e7e9ee;
+  --color-ink-soft: #a3abba;
+  --color-stamp: #a597f2;
+  --color-hold: #f2645f;
+  --color-paper: #1e242e;
+  --color-go: #4cc48a;
+  color-scheme: dark;
+}
+[data-theme="light"] { color-scheme: light; }
+/* Things that are paper in real life (the printed QR poster) stay light at night too. */
+[data-theme="dark"] .always-light {
+  --color-floor: #e2e4e3;
+  --color-ink: #1c2433;
+  --color-ink-soft: #4d5566;
+  --color-stamp: #4a3aa8;
+  --color-paper: #fcfbf8;
+  color: var(--color-ink);
+}
+
+html { transition: background-color 160ms ease; }
+@media (prefers-reduced-motion: reduce) { html { transition: none; } }
 
 html {
   font-family: var(--font-sans);
@@ -28,7 +56,7 @@ html {
 
 /* Thin hazard tape under the top bar. */
 .hazard-tape {
-  background: repeating-linear-gradient(-45deg, var(--color-hazard) 0 10px, var(--color-ink) 10px 20px);
+  background: repeating-linear-gradient(-45deg, var(--color-hazard) 0 10px, var(--color-on-hazard) 10px 20px);
 }
 
 /* Perforated tear-off edge on the challan. */
@@ -48,6 +76,7 @@ html {
   mask-image: radial-gradient(circle at 30% 40%, #000 55%, rgb(0 0 0 / 0.75) 70%, #000 85%);
   mix-blend-mode: multiply;
 }
+[data-theme="dark"] .stamp { mix-blend-mode: normal; }
 @keyframes thump {
   0% { transform: rotate(-14deg) scale(2.4); opacity: 0; }
   60% { transform: rotate(-9deg) scale(0.94); opacity: 0.95; }

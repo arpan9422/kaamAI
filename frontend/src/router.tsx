@@ -29,11 +29,12 @@ export function segments(path: string): string[] {
   return path.split('/').filter(Boolean)
 }
 
-export function Link(props: { to: string; className?: string; children: ReactNode; current?: boolean }) {
+export function Link(props: { to: string; className?: string; children: ReactNode; current?: boolean; onClick?: () => void }) {
   const { to, className, children, current } = props
   const onClick = (e: MouseEvent<HTMLAnchorElement>) => {
     if (e.metaKey || e.ctrlKey || e.shiftKey || e.button !== 0) return // let the browser open a new tab
     e.preventDefault()
+    props.onClick?.()
     navigate(to)
   }
   return (

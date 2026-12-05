@@ -1,6 +1,7 @@
 import { useEffect, useState, type FormEvent, type ReactNode } from 'react'
 import { STORE_CODE_KEY, useAuth } from './auth'
 import { LanguageSwitch } from './i18n'
+import { ThemeSwitch } from './theme'
 
 export const inputCls = 'w-full rounded-lg border-2 border-ink/15 bg-paper px-4 py-3 text-[18px] outline-none focus:border-ink'
 export const primaryCls =
@@ -25,7 +26,10 @@ export function Frame(props: { lead: string; children: ReactNode; below?: ReactN
         <div className="w-full max-w-sm">
           <div className="flex items-start justify-between gap-3">
             <h1 translate="no" className="font-stencil text-[56px] leading-none tracking-wide">KaamAI</h1>
-            <LanguageSwitch className="mt-2" />
+            <div className="mt-2 flex flex-col items-end gap-2">
+              <LanguageSwitch />
+              <ThemeSwitch />
+            </div>
           </div>
           <p className="mt-2 text-[17px] text-ink-soft">{props.lead}</p>
           <div className="mt-8 overflow-hidden rounded-b-sm bg-paper shadow-[0_2px_0_rgb(28_36_51/0.08),0_12px_28px_-16px_rgb(28_36_51/0.35)]">

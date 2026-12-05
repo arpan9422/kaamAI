@@ -73,7 +73,7 @@ export function MicDial(props: {
         'relative shrink-0 rounded-full transition-[box-shadow,background-color] duration-100',
         'focus-visible:outline-4 focus-visible:outline-offset-4 focus-visible:outline-ink',
         size,
-        speaking ? 'bg-ink text-hazard' : 'bg-hazard text-ink hover:bg-hazard-deep',
+        speaking ? 'bg-on-hazard text-hazard' : 'bg-hazard text-on-hazard hover:bg-hazard-deep',
         status === 'connecting' ? 'opacity-60' : '',
       ].join(' ')}
     >

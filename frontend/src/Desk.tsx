@@ -9,7 +9,7 @@ import { ReorderPage } from './reorder'
 import { PaySupplierSheet, ReceiveSheet, UndoSheet, type ReceivePrefill } from './sheets'
 import { useAuth } from './auth'
 import { StockWatch, type StockRow } from './stockwatch'
-import { deskPages, describe, KIND_LABEL, LiveDot, rupees, Stamp, Timeline, TopBar, type TimelineItem } from './ui'
+import { deskPages, describe, KIND_LABEL, DeskShell, LiveDot, rupees, Stamp, Timeline, type TimelineItem } from './ui'
 
 interface Employee {
   id: number
@@ -177,14 +177,9 @@ export default function Desk({ page }: { page: DeskPage }) {
   }))
 
   return (
-    <div className="flex min-h-dvh flex-col">
-      <TopBar
-        area="manager"
-        page={page}
-        right={<LiveDot state={feed} label={feed === 'live' ? 'Live' : feed === 'error' ? 'Reconnecting' : 'Connecting'} />}
-      />
+    <DeskShell page={page} status={<LiveDot state={feed} label={feed === 'live' ? 'Live' : feed === 'error' ? 'Reconnecting' : 'Connecting'} />}>
 
-      <main className="mx-auto w-full max-w-6xl flex-1 px-4 pt-6 pb-28 sm:px-6">
+      <main className="mx-auto w-full max-w-6xl px-4 pt-6 pb-28 sm:px-6 lg:px-10 lg:pt-8">
         {page === 'overview' && (
           <>
         {summary && <TodayRow s={summary} />}
@@ -196,7 +191,7 @@ export default function Desk({ page }: { page: DeskPage }) {
               <h2 className="mb-3 flex items-baseline gap-3 text-xl font-semibold">
                 Waiting for you
                 {pending.length > 0 && (
-                  <span className="rounded-full bg-hazard px-2.5 text-[15px] font-semibold text-ink tabular-nums">{pending.length}</span>
+                  <span className="rounded-full bg-hazard px-2.5 text-[15px] font-semibold text-on-hazard tabular-nums">{pending.length}</span>
                 )}
               </h2>
               {problem && <p className="mb-3 border-l-4 border-hold bg-paper px-4 py-3 text-[15px]">{problem}</p>}
@@ -344,7 +339,7 @@ export default function Desk({ page }: { page: DeskPage }) {
       <AskKaamAI managerId={managerId} managerName={user?.name.split(' ')[0] ?? 'You'} />
       {undoing && <UndoSheet screen={screen} target={undoing} onClose={() => setUndoing(null)} />}
       {paying && <PaySupplierSheet screen={screen} supplier={paying.supplier} onClose={() => setPaying(null)} />}
-    </div>
+    </DeskShell>
   )
 }
 
@@ -619,8 +614,8 @@ interface Analytics {
   people: { name: string; saved: number; blocked: number }[]
 }
 
-const SAVED = '#1f7a4d' // go
-const BLOCKED = '#c3292b' // hold (hatched: second cue for colour-blind readers)
+const SAVED = 'var(--color-go)'
+const BLOCKED = 'var(--color-hold)' // (hatched: second cue for colour-blind readers)
 
 function DailyChart({ daily }: { daily: Analytics['daily'] }) {
   const [hover, setHover] = useState<number | null>(null)
@@ -643,13 +638,13 @@ function DailyChart({ daily }: { daily: Analytics['daily'] }) {
         <defs>
           <pattern id="hatch" width="5" height="5" patternUnits="userSpaceOnUse" patternTransform="rotate(45)">
             <rect width="5" height="5" fill={BLOCKED} />
-            <line x1="0" y1="0" x2="0" y2="5" stroke="#fcfbf8" strokeWidth="1.6" opacity="0.55" />
+            <line x1="0" y1="0" x2="0" y2="5" stroke="var(--color-paper)" strokeWidth="1.6" opacity="0.55" />
           </pattern>
         </defs>
         {[0, step, step * 2, top].map((v) => (
           <g key={v}>
             <line x1={padL} x2={W} y1={y(v)} y2={y(v)} stroke="rgb(28 36 51 / 0.1)" />
-            <text x={padL - 6} y={y(v) + 4} textAnchor="end" fontSize="11" fill="#4d5566">
+            <text x={padL - 6} y={y(v) + 4} textAnchor="end" fontSize="11" fill="var(--color-ink-soft)">
               {v}
             </text>
           </g>
@@ -670,7 +665,7 @@ function DailyChart({ daily }: { daily: Analytics['daily'] }) {
                 <path d={roundTop(x, blockedTop, bw, savedTop - blockedTop - gap, 4)} fill="url(#hatch)" opacity={hover == null || hover === i ? 1 : 0.45} />
               )}
               {(i % 3 === 0 || i === daily.length - 1) && (
-                <text x={x + bw / 2} y={H - 5} textAnchor="middle" fontSize="11" fill="#4d5566">
+                <text x={x + bw / 2} y={H - 5} textAnchor="middle" fontSize="11" fill="var(--color-ink-soft)">
                   {i === daily.length - 1 ? 'Today' : label(d.date)}
                 </text>
               )}
@@ -781,8 +776,8 @@ export function FloorAnalytics({ version }: { version: number }) {
               </span>
             </div>
             <div className="mt-1.5 flex h-2.5 gap-0.5 overflow-hidden rounded-full" aria-hidden>
-              <span className="rounded-l-full" style={{ width: `${voicePct}%`, background: '#4a3aa8' }} />
-              <span className="flex-1 rounded-r-full" style={{ background: '#e0a800' }} />
+              <span className="rounded-l-full" style={{ width: `${voicePct}%`, background: 'var(--color-stamp)' }} />
+              <span className="flex-1 rounded-r-full" style={{ background: 'var(--color-hazard-deep)' }} />
             </div>
           </div>
         )}

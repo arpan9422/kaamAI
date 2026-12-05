@@ -63,9 +63,9 @@ export function AskKaamAI({ managerId, managerName }: { managerId: number | null
     return (
       <button
         onClick={() => setOpen(true)}
-        className="fixed right-4 bottom-4 z-30 flex items-center gap-2 rounded-full bg-hazard py-2 pr-5 pl-2 text-[16px] font-semibold text-ink shadow-[0_8px_24px_-8px_rgb(28_36_51/0.5)] hover:bg-hazard-deep focus-visible:outline-4 focus-visible:outline-offset-2 focus-visible:outline-ink sm:right-6 sm:bottom-6"
+        className="fixed right-4 bottom-4 z-30 flex items-center gap-2 rounded-full bg-hazard py-2 pr-5 pl-2 text-[16px] font-semibold text-on-hazard shadow-[0_8px_24px_-8px_rgb(28_36_51/0.5)] hover:bg-hazard-deep focus-visible:outline-4 focus-visible:outline-offset-2 focus-visible:outline-ink sm:right-6 sm:bottom-6"
       >
-        <span className="grid size-10 place-items-center rounded-full bg-ink text-hazard">
+        <span className="grid size-10 place-items-center rounded-full bg-on-hazard text-hazard">
           <svg viewBox="0 0 24 24" className="size-5" fill="currentColor" aria-hidden>
             <path d="M12 15a3 3 0 0 0 3-3V6a3 3 0 1 0-6 0v6a3 3 0 0 0 3 3Zm5-3a5 5 0 0 1-10 0H5a7 7 0 0 0 6 6.93V21h2v-2.07A7 7 0 0 0 19 12h-2Z" />
           </svg>

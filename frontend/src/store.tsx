@@ -83,7 +83,7 @@ function JoinCode({ info, canChange, onChange }: { info: StoreInfo; canChange: b
       </div>
 
       {/* The poster as it prints (A4); on screen it's a preview. */}
-      <div translate="no" className="print-poster mx-auto w-full max-w-[420px] overflow-hidden rounded-sm bg-paper shadow-[0_2px_0_rgb(28_36_51/0.08),0_12px_28px_-16px_rgb(28_36_51/0.35)]">
+      <div translate="no" className="print-poster always-light mx-auto w-full max-w-[420px] overflow-hidden rounded-sm bg-paper shadow-[0_2px_0_rgb(28_36_51/0.08),0_12px_28px_-16px_rgb(28_36_51/0.35)]">
         <div className="hazard-tape h-4" aria-hidden />
         <div className="flex flex-col items-center px-8 pt-6 pb-8 text-center">
           <p className="font-stencil text-[22px] tracking-wide text-ink-soft">KaamAI</p>

@@ -1,7 +1,8 @@
 // Pieces shared by the floor screen and the manager desk.
-import { useState, type ReactNode } from 'react'
+import { useEffect, useState, type ReactNode } from 'react'
 import { useAuth, withToken, type User } from './auth'
 import { LanguageSwitch } from './i18n'
+import { ThemeSwitch } from './theme'
 import { Link, navigate } from './router'
 import type { PendingAction } from './useVoice'
 
@@ -51,13 +52,128 @@ export function deskPages(u: User): string[] {
   return MANAGER_PAGES.map(([k]) => k).filter((k) => allowed[k] ?? true)
 }
 
-/** Top bar: where you are (floor or manager), its pages, and who is signed in. */
-export function TopBar({ area, page, right }: { area: 'employee' | 'manager'; page: string; right?: ReactNode }) {
+/** Who is signed in, with store switching, the other screen, theme and sign out. */
+function ProfileMenu({ area, up = false, wide = false }: { area: 'employee' | 'manager'; up?: boolean; wide?: boolean }) {
   const { user, account, logout, switchStore } = useAuth()
   const [menu, setMenu] = useState(false)
+  if (!user) return null
+  const otherStores = (account?.stores ?? []).filter((s) => s.status === 'active' && s.store_id !== user.store_id)
+  const item = 'block w-full px-4 py-2.5 text-left text-[15px] hover:bg-floor'
+  return (
+    <div className={`relative ${wide ? 'w-full' : ''}`}>
+      <button
+        onClick={() => setMenu((m) => !m)}
+        aria-expanded={menu}
+        aria-haspopup="menu"
+        className={`flex items-center gap-2 rounded-full bg-paper py-1 pr-3 pl-1 shadow-[0_1px_0_rgb(28_36_51/0.15)] ${wide ? 'w-full' : ''}`}
+      >
+        <span translate="no" className={`grid size-8 shrink-0 place-items-center rounded-full text-sm font-semibold text-paper ${user.desk ? 'bg-stamp' : 'bg-ink'}`}>
+          {initials(user.name)}
+        </span>
+        <span className={`min-w-0 truncate text-left text-[15px] font-medium ${wide ? 'flex-1' : 'hidden sm:inline'}`}>
+          {wide ? user.name : user.name.split(' ')[0]}
+        </span>
+        <svg viewBox="0 0 24 24" className={`size-4 shrink-0 text-ink-soft ${up ? 'rotate-180' : ''}`} fill="none" stroke="currentColor" strokeWidth="2.5" aria-hidden>
+          <path d="m6 9 6 6 6-6" />
+        </svg>
+      </button>
+      {menu && (
+        <>
+          <div className="fixed inset-0 z-30" onClick={() => setMenu(false)} aria-hidden />
+          <div
+            role="menu"
+            className={`absolute z-40 w-64 overflow-hidden rounded-lg bg-paper shadow-xl ring-1 ring-ink/10 ${up ? 'bottom-full left-0 mb-2' : 'right-0 mt-2'}`}
+          >
+            <div className="border-b border-ink/10 px-4 py-3">
+              <p className="font-semibold">{user.name}</p>
+              <p className="text-sm text-ink-soft">
+                {user.position}, {user.store_name}
+              </p>
+              {!wide && (
+                <div className="mt-2 flex flex-wrap gap-2 sm:hidden">
+                  <LanguageSwitch />
+                  <ThemeSwitch />
+                </div>
+              )}
+            </div>
+            {otherStores.length > 0 && (
+              <div className="border-b border-ink/10 py-1">
+                <p className="px-4 pt-1.5 text-[13px] font-semibold text-ink-soft">Switch store</p>
+                {otherStores.map((s) => (
+                  <button
+                    key={s.store_id}
+                    role="menuitem"
+                    onClick={() => {
+                      setMenu(false)
+                      void switchStore(s.store_id).then(() => navigate('/', true))
+                    }}
+                    className="block w-full px-4 py-2 text-left text-[15px] hover:bg-floor"
+                  >
+                    {s.name}
+                    <span className="block text-[13px] text-ink-soft">{s.position}</span>
+                  </button>
+                ))}
+              </div>
+            )}
+            {user.desk && (
+              <button
+                role="menuitem"
+                onClick={() => {
+                  setMenu(false)
+                  navigate(area === 'manager' ? '/employee/talk' : '/manager/overview')
+                }}
+                className={item}
+              >
+                {area === 'manager' ? 'Go to the floor screen' : 'Go to the manager desk'}
+              </button>
+            )}
+            {!account?.pinSession && (
+              <button
+                role="menuitem"
+                onClick={() => {
+                  setMenu(false)
+                  navigate('/stores')
+                }}
+                className={item}
+              >
+                Add or join a store
+              </button>
+            )}
+            <button
+              role="menuitem"
+              onClick={() => {
+                setMenu(false)
+                void logout().then(() => navigate('/login', true))
+              }}
+              className={`${item} font-semibold text-hold`}
+            >
+              Sign out
+            </button>
+          </div>
+        </>
+      )}
+    </div>
+  )
+}
+
+function Brand({ area }: { area: 'employee' | 'manager' }) {
+  return (
+    <>
+      <span translate="no" className="font-stencil text-[28px] leading-none tracking-wide">
+        KaamAI
+      </span>
+      <span className={`rounded px-1.5 py-0.5 text-[12px] font-bold ${area === 'manager' ? 'bg-stamp text-paper' : 'bg-hazard text-on-hazard'}`}>
+        {area === 'manager' ? 'Desk' : 'Floor'}
+      </span>
+    </>
+  )
+}
+
+/** Top bar for the floor screen: its pages, and who is signed in. */
+export function TopBar({ area, page, right }: { area: 'employee' | 'manager'; page: string; right?: ReactNode }) {
+  const { user } = useAuth()
   const allowed = user ? deskPages(user) : []
   const pages = area === 'employee' ? EMPLOYEE_PAGES : MANAGER_PAGES.filter(([k]) => allowed.includes(k))
-  const otherStores = (account?.stores ?? []).filter((s) => s.status === 'active' && s.store_id !== user?.store_id)
   const nav = (
     <nav aria-label={area === 'employee' ? 'Floor pages' : 'Manager pages'} className="flex gap-1 overflow-x-auto">
       {pages.map(([key, label]) => (
@@ -80,105 +196,157 @@ export function TopBar({ area, page, right }: { area: 'employee' | 'manager'; pa
       <div className="mx-auto flex max-w-6xl items-center justify-between gap-4 px-4 pt-2.5 sm:px-6">
         <div className="flex min-w-0 items-center gap-6">
           <Link to={`/${area}/${pages[0][0]}`} className="flex min-w-0 shrink-0 items-baseline gap-2">
-            <span translate="no" className="font-stencil text-[28px] leading-none tracking-wide">KaamAI</span>
-            <span className={`rounded px-1.5 py-0.5 text-[12px] font-bold ${area === 'manager' ? 'bg-stamp text-paper' : 'bg-hazard text-ink'}`}>
-              {area === 'manager' ? 'Desk' : 'Floor'}
-            </span>
+            <Brand area={area} />
             {user && <span className="hidden max-w-[14rem] truncate text-[15px] font-semibold text-ink-soft xl:inline">{user.store_name}</span>}
           </Link>
           <div className="hidden md:block">{nav}</div>
         </div>
         <div className="flex shrink-0 items-center gap-3 pb-1.5 md:pb-0">
           {right}
+          <ThemeSwitch className="hidden sm:flex" />
           <LanguageSwitch className="hidden sm:flex" />
-          {user && (
-            <div className="relative">
-              <button
-                onClick={() => setMenu((m) => !m)}
-                aria-expanded={menu}
-                aria-haspopup="menu"
-                className="flex items-center gap-2 rounded-full bg-paper py-1 pr-3 pl-1 shadow-[0_1px_0_rgb(28_36_51/0.15)]"
-              >
-                <span translate="no" className={`grid size-8 place-items-center rounded-full text-sm font-semibold text-paper ${user.desk ? 'bg-stamp' : 'bg-ink'}`}>
-                  {initials(user.name)}
-                </span>
-                <span className="hidden text-[15px] font-medium sm:inline">{user.name.split(' ')[0]}</span>
-                <svg viewBox="0 0 24 24" className="size-4 text-ink-soft" fill="none" stroke="currentColor" strokeWidth="2.5" aria-hidden>
-                  <path d="m6 9 6 6 6-6" />
-                </svg>
-              </button>
-              {menu && (
-                <>
-                  <div className="fixed inset-0 z-30" onClick={() => setMenu(false)} aria-hidden />
-                  <div role="menu" className="absolute right-0 z-40 mt-2 w-60 overflow-hidden rounded-lg bg-paper shadow-xl ring-1 ring-ink/10">
-                    <div className="border-b border-ink/10 px-4 py-3">
-                      <p className="font-semibold">{user.name}</p>
-                      <p className="text-sm text-ink-soft">{user.position}, {user.store_name}</p>
-                      <LanguageSwitch className="mt-2 self-start sm:hidden" />
-                    </div>
-                    {otherStores.length > 0 && (
-                      <div className="border-b border-ink/10 py-1">
-                        <p className="px-4 pt-1.5 text-[13px] font-semibold text-ink-soft">Switch store</p>
-                        {otherStores.map((s) => (
-                          <button
-                            key={s.store_id}
-                            role="menuitem"
-                            onClick={() => {
-                              setMenu(false)
-                              void switchStore(s.store_id).then(() => navigate('/', true))
-                            }}
-                            className="block w-full px-4 py-2 text-left text-[15px] hover:bg-floor"
-                          >
-                            {s.name}
-                            <span className="block text-[13px] text-ink-soft">{s.position}</span>
-                          </button>
-                        ))}
-                      </div>
-                    )}
-                    {user.desk && (
-                      <button
-                        role="menuitem"
-                        onClick={() => {
-                          setMenu(false)
-                          navigate(area === 'manager' ? '/employee/talk' : '/manager/overview')
-                        }}
-                        className="block w-full px-4 py-2.5 text-left text-[15px] hover:bg-floor"
-                      >
-                        {area === 'manager' ? 'Go to the floor screen' : 'Go to the manager desk'}
-                      </button>
-                    )}
-                    {!account?.pinSession && (
-                      <button
-                        role="menuitem"
-                        onClick={() => {
-                          setMenu(false)
-                          navigate('/stores')
-                        }}
-                        className="block w-full px-4 py-2.5 text-left text-[15px] hover:bg-floor"
-                      >
-                        Add or join a store
-                      </button>
-                    )}
-                    <button
-                      role="menuitem"
-                      onClick={() => {
-                        setMenu(false)
-                        void logout().then(() => navigate('/login', true))
-                      }}
-                      className="block w-full px-4 py-2.5 text-left text-[15px] font-semibold text-hold hover:bg-floor"
-                    >
-                      Sign out
-                    </button>
-                  </div>
-                </>
-              )}
-            </div>
-          )}
+          <ProfileMenu area={area} />
         </div>
       </div>
       <div className="mx-auto max-w-6xl px-2 sm:px-4 md:hidden">{nav}</div>
       <div className="hazard-tape mt-1 h-1.5" aria-hidden />
     </header>
+  )
+}
+
+/* ---------------------------------------------------------------- desk sidebar */
+
+// One line drawing per desk page, on a 24px grid.
+const PAGE_ICONS: Record<string, ReactNode> = {
+  overview: <path d="M4 4h7v7H4zM13 4h7v4h-7zM13 10h7v10h-7zM4 13h7v7H4z" />,
+  money: <path d="M7 5h10M7 9h10M9 5c4 0 5 4 0 4H7l7 10" />,
+  stock: <path d="M3 8l9-4 9 4-9 4-9-4zM3 8v8l9 4 9-4V8M12 12v8" />,
+  reorder: <path d="M4 12a8 8 0 0 1 14-5.3M20 4v4h-4M20 12a8 8 0 0 1-14 5.3M4 20v-4h4" />,
+  import: <path d="M6 3h9l4 4v14H6zM14 3v5h5M9 13h7M9 17h5" />,
+  insights: <path d="M4 20V10M10 20V4M16 20v-8M22 20H2" />,
+  policies: <path d="M5 4h11a3 3 0 0 1 3 3v13H8a3 3 0 0 1-3-3zM5 17a3 3 0 0 1 3-3h11M9 8h6" />,
+  team: <path d="M9 11a3.5 3.5 0 1 0 0-7 3.5 3.5 0 0 0 0 7zM2.5 20a6.5 6.5 0 0 1 13 0M16 4.5a3.5 3.5 0 0 1 0 6.5M18.5 14a6.5 6.5 0 0 1 3 6" />,
+  store: <path d="M3 9l1.5-5h15L21 9M3 9h18v2a3 3 0 0 1-6 0 3 3 0 0 1-6 0 3 3 0 0 1-6 0zM5 13v7h14v-7M10 20v-5h4v5" />,
+}
+
+function DeskNav({ page, onPick }: { page: string; onPick?: () => void }) {
+  const { user } = useAuth()
+  const allowed = user ? deskPages(user) : []
+  return (
+    <nav aria-label="Manager pages" className="flex flex-col gap-0.5">
+      {MANAGER_PAGES.filter(([k]) => allowed.includes(k)).map(([key, label]) => {
+        const here = page === key
+        return (
+          <Link
+            key={key}
+            to={`/manager/${key}`}
+            current={here}
+            onClick={onPick}
+            className={`flex items-center gap-3 rounded-lg py-2 pr-3 text-[16px] font-semibold ${
+              here ? 'bg-paper text-ink shadow-[0_1px_0_rgb(28_36_51/0.15)]' : 'text-ink-soft hover:bg-floor-deep hover:text-ink'
+            }`}
+          >
+            <span className={`h-5 w-1 shrink-0 rounded-full ${here ? 'bg-stamp' : 'bg-transparent'}`} aria-hidden />
+            <svg viewBox="0 0 24 24" className="size-5 shrink-0" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden>
+              {PAGE_ICONS[key]}
+            </svg>
+            {label}
+          </Link>
+        )
+      })}
+    </nav>
+  )
+}
+
+/** The manager desk: a sidebar of pages on wide screens, a drawer on phones and tablets. */
+export function DeskShell({ page, status, children }: { page: string; status?: ReactNode; children: ReactNode }) {
+  const { user } = useAuth()
+  const [open, setOpen] = useState(false)
+  const label = MANAGER_PAGES.find(([k]) => k === page)?.[1] ?? 'Desk'
+
+  useEffect(() => {
+    if (!open) return
+    const close = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') setOpen(false)
+    }
+    window.addEventListener('keydown', close)
+    return () => window.removeEventListener('keydown', close)
+  }, [open])
+
+  const side = (
+    <div className="flex h-full flex-col gap-5 px-3 py-4">
+      <div>
+        <Link to="/manager/overview" className="flex items-baseline gap-2 px-2" onClick={() => setOpen(false)}>
+          <Brand area="manager" />
+        </Link>
+        {user && (
+          <p className="mt-1 truncate px-2 text-[15px] font-semibold text-ink-soft" title={user.store_name}>
+            {user.store_name}
+          </p>
+        )}
+      </div>
+      <div className="min-h-0 flex-1 overflow-y-auto">
+        <DeskNav page={page} onPick={() => setOpen(false)} />
+      </div>
+      <div className="flex flex-col gap-3 border-t border-ink/10 pt-4">
+        {status && <div className="px-2">{status}</div>}
+        <div className="flex flex-wrap items-center gap-2 px-1">
+          <LanguageSwitch />
+          <ThemeSwitch />
+        </div>
+        <ProfileMenu area="manager" up wide />
+      </div>
+    </div>
+  )
+
+  return (
+    <div className="min-h-dvh lg:pl-64">
+      {/* Wide screens: the sidebar stays put, with the safety tape down its edge. */}
+      <aside className="fixed inset-y-0 left-0 z-20 hidden w-64 bg-floor lg:block">
+        <div className="hazard-tape absolute inset-y-0 right-0 w-1.5" aria-hidden />
+        <div className="h-full pr-1.5">{side}</div>
+      </aside>
+
+      {/* Phones and tablets: a slim bar with the page name and a menu button. */}
+      <header className="sticky top-0 z-20 bg-floor/95 backdrop-blur lg:hidden">
+        <div className="flex items-center gap-3 px-4 py-2.5">
+          <button
+            onClick={() => setOpen(true)}
+            aria-label="Open the desk pages"
+            aria-expanded={open}
+            className="grid size-10 shrink-0 place-items-center rounded-lg bg-paper shadow-[0_1px_0_rgb(28_36_51/0.15)]"
+          >
+            <svg viewBox="0 0 24 24" className="size-5" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" aria-hidden>
+              <path d="M4 7h16M4 12h16M4 17h16" />
+            </svg>
+          </button>
+          <span className="min-w-0 flex-1 truncate text-[19px] font-semibold">{label}</span>
+          <span className="hidden sm:block">{status}</span>
+          <ProfileMenu area="manager" />
+        </div>
+        <div className="hazard-tape h-1.5" aria-hidden />
+      </header>
+
+      {open && (
+        <div className="fixed inset-0 z-40 lg:hidden" role="dialog" aria-modal="true" aria-label="Desk pages">
+          <div className="absolute inset-0 bg-on-hazard/50" onClick={() => setOpen(false)} aria-hidden />
+          <aside className="absolute inset-y-0 left-0 w-72 max-w-[85vw] bg-floor shadow-2xl">
+            <button
+              onClick={() => setOpen(false)}
+              aria-label="Close"
+              className="absolute top-3 right-3 grid size-9 place-items-center rounded-lg text-ink-soft hover:bg-floor-deep hover:text-ink"
+            >
+              <svg viewBox="0 0 24 24" className="size-5" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" aria-hidden>
+                <path d="M6 6l12 12M18 6 6 18" />
+              </svg>
+            </button>
+            {side}
+          </aside>
+        </div>
+      )}
+
+      {children}
+    </div>
   )
 }
 

@@ -133,7 +133,7 @@ export function JoinRequests({ version, positions: given }: { version: number; p
     <section aria-label="People asking to join">
       <h2 className="mb-3 flex items-baseline gap-3 text-xl font-semibold">
         Asking to join
-        <span className="rounded-full bg-hazard px-2.5 text-[15px] font-semibold text-ink tabular-nums">{people.length}</span>
+        <span className="rounded-full bg-hazard px-2.5 text-[15px] font-semibold text-on-hazard tabular-nums">{people.length}</span>
       </h2>
       <Problem text={problem} />
       <ul className="mt-2 flex flex-col gap-3">
