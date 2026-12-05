@@ -1,0 +1,31 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=600, height=1200" />
+    <script src="https://cdn.jsdelivr.net/npm/gsap@3.15.0/dist/gsap.min.js"></script>
+    <style>
+      * { margin: 0; padding: 0; box-sizing: border-box; }
+      html, body { width: 600px; height: 1200px; overflow: hidden; background: #e2e4e3; }
+    </style>
+  </head>
+  <body>
+    <div id="root" data-composition-id="main" data-start="0" data-duration="{{LENGTH}}" data-width="600" data-height="1200">
+      <div
+        id="floor"
+        data-composition-id="floor"
+        data-composition-src="compositions/floor.html"
+        data-start="0"
+        data-duration="{{LENGTH}}"
+        data-track-index="0"
+        data-track-kind="graphics"
+        data-width="600"
+        data-height="1200"
+      ></div>
+      <audio id="conversation" class="clip" src="assets/conversation.wav" data-start="0" data-duration="{{LENGTH}}" data-track-index="1" data-volume="1"></audio>
+    </div>
+    <script>
+      window.__timelines["main"] = gsap.timeline({ paused: true });
+    </script>
+  </body>
+</html>

@@ -1,0 +1,70 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1000 520" width="1000" height="520" font-family="Segoe UI, Helvetica, Arial, sans-serif">
+  <defs>
+    <marker id="a" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" fill="#1c2433"/></marker>
+    <marker id="g" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0 0L10 5L0 10z" fill="#1f7a4d"/></marker>
+    <marker id="v" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0 0L10 5L0 10z" fill="#4a3aa8"/></marker>
+    <style>
+      .t{font-size:15px;font-weight:700;fill:#1c2433}
+      .s{font-size:12.5px;fill:#4d5566}
+      .f{font-size:11.5px;font-family:Consolas,Menlo,monospace}
+      .box{fill:#fcfbf8;stroke:#1c2433;stroke-width:1.5}
+      .ln{stroke:#1c2433;stroke-width:1.6;fill:none}
+    </style>
+  </defs>
+  <rect width="1000" height="520" fill="#e2e4e3"/>
+  <text x="32" y="42" font-size="24" font-weight="800" fill="#1c2433">Scaling out: two instances, one conversation</text>
+  <text x="32" y="64" class="s">Cloud Run runs 1 to 5 copies. Redis carries what one copy must tell another.</text>
+
+  <rect x="32" y="160" width="170" height="120" rx="14" class="box"/>
+  <text x="50" y="188" class="t">Worker's phone</text>
+  <text x="50" y="212" class="s">Ramesh on the dock,</text>
+  <text x="50" y="230" class="s">dispatch over Rs 50,000</text>
+  <text x="50" y="248" class="s">waits for a manager</text>
+
+  <rect x="798" y="160" width="170" height="120" rx="14" class="box"/>
+  <text x="816" y="188" class="t">Manager's desk</text>
+  <text x="816" y="212" class="s">live feed and the</text>
+  <text x="816" y="230" class="s">approval queue</text>
+
+  <rect x="262" y="96" width="220" height="250" rx="16" fill="#fcfbf8" stroke="#1c2433" stroke-width="2"/>
+  <text x="282" y="126" class="t">Instance A</text>
+  <text x="282" y="152" class="s">holds the voice call and</text>
+  <text x="282" y="170" class="s">notes where it lives:</text>
+  <text x="282" y="190" class="f" fill="#4a3aa8">kaam:live:&lt;call&gt; = A</text>
+  <text x="282" y="222" class="s"><tspan font-weight="700" fill="#1f7a4d">1</tspan>  drafts the dispatch,</text>
+  <text x="282" y="240" class="s">   publishes the event</text>
+  <text x="282" y="276" class="s"><tspan font-weight="700" fill="#4a3aa8">3</tspan>  hears the decision,</text>
+  <text x="282" y="294" class="s">   saves and speaks it:</text>
+  <text x="282" y="314" class="s" font-style="italic">   "Manager ne approve kiya"</text>
+
+  <rect x="518" y="96" width="220" height="250" rx="16" fill="#fcfbf8" stroke="#1c2433" stroke-width="2"/>
+  <text x="538" y="126" class="t">Instance B</text>
+  <text x="538" y="152" class="s">serves the desk's feed</text>
+  <text x="538" y="190" class="s"><tspan font-weight="700" fill="#1f7a4d">1</tspan>  passes the event on</text>
+  <text x="538" y="208" class="s">   to its desks</text>
+  <text x="538" y="244" class="s"><tspan font-weight="700" fill="#4a3aa8">2</tspan>  manager taps Approve;</text>
+  <text x="538" y="262" class="s">   B looks up the call's</text>
+  <text x="538" y="280" class="s">   instance and sends it</text>
+  <text x="538" y="298" class="s">   the decision</text>
+
+  <rect x="262" y="410" width="476" height="80" rx="14" fill="#fff7d6" stroke="#1c2433" stroke-width="1.5"/>
+  <text x="282" y="438" class="t">Redis pub/sub</text>
+  <text x="282" y="460" class="f" fill="#1f7a4d">kaam:events</text>
+  <text x="390" y="460" class="s">every store event, to all instances</text>
+  <text x="282" y="480" class="f" fill="#4a3aa8">kaam:to:A</text>
+  <text x="390" y="480" class="s">a message for instance A only</text>
+
+  <path class="ln" d="M202 220 H262" marker-start="url(#a)" marker-end="url(#a)"/>
+  <text x="208" y="212" font-size="12" font-weight="600" fill="#1c2433">voice</text>
+  <path class="ln" d="M738 220 H798" marker-start="url(#a)" marker-end="url(#a)"/>
+  <text x="744" y="212" font-size="12" font-weight="600" fill="#1c2433">feed</text>
+
+  <path d="M340 346 V408" stroke="#1f7a4d" stroke-width="2" fill="none" marker-end="url(#g)"/>
+  <path d="M590 408 V348" stroke="#1f7a4d" stroke-width="2" fill="none" marker-end="url(#g)"/>
+  <path d="M660 346 V408" stroke="#4a3aa8" stroke-width="2" fill="none" marker-end="url(#v)"/>
+  <path d="M420 408 V348" stroke="#4a3aa8" stroke-width="2" fill="none" marker-end="url(#v)"/>
+
+  <text x="32" y="372" class="s">Voice call state lives in Redis,</text>
+  <text x="32" y="390" class="s">memory in Postgres, so any</text>
+  <text x="32" y="408" class="s">instance can pick up a reconnect.</text>
+</svg>

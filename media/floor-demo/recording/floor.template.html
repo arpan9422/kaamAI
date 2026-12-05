@@ -1,0 +1,112 @@
+<template>
+  <style>
+    @font-face { font-family: "Stencil"; src: url("assets/fonts/stencil-800.woff2") format("woff2"); font-weight: 800; }
+    @font-face { font-family: "Anek"; src: url("assets/fonts/anek-latin.woff2") format("woff2"); font-weight: 100 800; unicode-range: U+0000-024F, U+2000-206F, U+20B9; }
+    @font-face { font-family: "Anek"; src: url("assets/fonts/anek-deva.woff2") format("woff2"); font-weight: 100 800; unicode-range: U+0900-097F, U+200C-200D, U+25CC, U+A8E0-A8FF; }
+    #root {
+      position: absolute; inset: 0; overflow: hidden;
+      background: #e2e4e3; color: #1c2433; font-family: "Anek", sans-serif;
+      --ink: #1c2433; --soft: #4d5566; --paper: #fcfbf8; --hazard: #ffc400; --stamp: #4a3aa8; --hold: #c3292b; --go: #1f7a4d; --floor: #e2e4e3;
+    }
+    #floor-top { position: absolute; left: 0; right: 0; top: 0; height: 158px; padding: 78px 32px 0; display: flex; justify-content: space-between; align-items: flex-end; }
+    #floor-brand { font-family: "Stencil"; font-weight: 800; font-size: 50px; line-height: 0.8; letter-spacing: 0.02em; }
+    #floor-who { text-align: right; font-size: 22px; line-height: 1.25; color: var(--soft); }
+    #floor-who b { color: var(--ink); font-weight: 600; }
+    .live { display: inline-flex; align-items: center; gap: 8px; }
+    .live i { width: 11px; height: 11px; border-radius: 50%; background: var(--go); display: inline-block; }
+    #floor-tape { position: absolute; left: 0; right: 0; top: 170px; height: 8px; background: repeating-linear-gradient(-45deg, var(--hazard) 0 14px, var(--ink) 14px 28px); }
+    #floor-view { position: absolute; left: 0; right: 0; top: 178px; bottom: 268px; overflow: hidden; }
+    #floor-col { padding: 26px 24px 30px; display: flex; flex-direction: column; gap: 20px; }
+    .row { display: flex; }
+    .row.me { justify-content: flex-end; }
+    .bubble { max-width: 86%; padding: 16px 24px 18px; font-size: 29px; line-height: 1.28; border-radius: 28px; }
+    .bubble.me { background: var(--ink); color: var(--paper); border-bottom-right-radius: 8px; }
+    .bubble.ai { background: var(--paper); border-bottom-left-radius: 8px; box-shadow: 0 2px 0 rgb(0 0 0 / 0.04); }
+    .bubble.ai p { margin: 0; }
+    .who { display: block; font-size: 19px; font-weight: 600; color: var(--soft); margin-bottom: 4px; }
+    .card .perf { height: 16px; background-image: radial-gradient(circle at 12px 0, var(--floor) 8px, transparent 8.5px); background-size: 24px 16px; background-repeat: repeat-x; background-color: var(--paper); }
+    .card .body { background: var(--paper); border-radius: 0 0 20px 20px; padding: 6px 28px 22px; }
+    .card.held .body { box-shadow: inset 6px 0 0 var(--hold); }
+    .label { margin: 0; font-size: 21px; color: var(--soft); }
+    .what { margin: 4px 0 0; font-size: 30px; line-height: 1.28; }
+    .what b { font-weight: 700; }
+    .foot { position: relative; margin-top: 12px; height: 70px; }
+    .note { position: absolute; left: 0; bottom: 6px; margin: 0; font-size: 23px; font-weight: 600; color: var(--soft); }
+    .note.done { color: var(--go); opacity: 0; }
+    .stamp {
+      position: absolute; right: 6px; bottom: 4px; font-family: "Stencil"; font-weight: 800; font-size: 52px; line-height: 1;
+      letter-spacing: 0.06em; padding: 4px 18px 2px; border: 5px solid currentColor; border-radius: 8px; outline: 3px solid currentColor; outline-offset: 4px;
+      mask-image: radial-gradient(circle at 30% 40%, #000 55%, rgb(0 0 0 / 0.75) 70%, #000 85%); mix-blend-mode: multiply; opacity: 0;
+    }
+    .stamp.violet { color: var(--stamp); }
+    .stamp.red { color: var(--hold); }
+    #floor-dots { position: absolute; right: 24px; top: 26px; padding: 26px 30px; border-radius: 28px; border-bottom-right-radius: 8px; background: var(--ink); display: flex; gap: 10px; }
+    #floor-dots i { width: 14px; height: 14px; border-radius: 50%; background: var(--paper); display: block; }
+    #floor-bottom { position: absolute; left: 0; right: 0; bottom: 0; height: 268px; }
+    .status { position: absolute; left: 0; right: 0; top: 4px; margin: 0; text-align: center; font-size: 25px; font-weight: 600; color: var(--soft); }
+    .status.speak { color: var(--ink); }
+    .status.hear { color: var(--ink); }
+    #floor-ring { position: absolute; left: 50%; bottom: 44px; width: 156px; height: 156px; margin-left: -78px; border-radius: 50%; background: rgb(255 196 0 / 0.35); }
+    #floor-mic { position: absolute; left: 50%; bottom: 44px; width: 156px; height: 156px; margin-left: -78px; border-radius: 50%; background: var(--hazard); display: grid; place-items: center; box-shadow: 0 10px 24px -12px rgb(0 0 0 / 0.45); }
+    #floor-mic svg { width: 66px; height: 66px; }
+  </style>
+  <div id="root" data-composition-id="floor" data-width="600" data-height="1200" data-layout-allow-overflow>
+    <div id="floor-top">
+      <span id="floor-brand">KaamAI</span>
+      <span id="floor-who"><b>Ramesh</b> · Pune dock<br /><span class="live"><i></i>Live · Gemini</span></span>
+    </div>
+    <div id="floor-tape" data-layout-allow-occlusion></div>
+    <div id="floor-view" data-layout-allow-overflow>
+      <div id="floor-dots" class="clip" data-start="{{HEAR}}" data-duration="{{HEARLEN}}" data-track-index="1"><i id="d1"></i><i id="d2"></i><i id="d3"></i></div>
+      <div id="floor-col">
+        {{BLOCKS}}
+      </div>
+    </div>
+    <div id="floor-bottom">
+      {{STATUS}}
+      <div id="floor-ring"></div>
+      <div id="floor-mic">
+        <svg viewBox="0 0 24 24" fill="none" stroke="#1c2433" stroke-width="2.2" stroke-linecap="round"><rect x="9" y="3" width="6" height="11" rx="3" /><path d="M5 11a7 7 0 0 0 14 0M12 18v3" /></svg>
+      </div>
+    </div>
+  </div>
+  <script>
+    (async () => {
+      const APPEAR = {{APPEAR}};
+      const ENV = {{ENV}};
+      const COMMIT = {{COMMIT}};
+      const BLOCKED = {{BLOCKED}};
+      await document.fonts.ready;
+      const tl = gsap.timeline({ paused: true });
+      const view = document.querySelector("#floor-view");
+      const col = document.querySelector("#floor-col");
+      const H = view.clientHeight;
+      // Each block arrives when the app showed it; the column scrolls so the newest one is in view.
+      let y = 0;
+      for (const a of APPEAR) {
+        const el = document.getElementById(a.id);
+        tl.fromTo(el, { opacity: 0, y: 14 }, { opacity: 1, y: 0, duration: 0.3, ease: "power2.out" }, a.at);
+        const words = el.querySelectorAll(".w");
+        const bottom = el.offsetTop + el.offsetHeight + 30;
+        const target = Math.min(0, H - bottom);
+        if (target < y) {
+          tl.to(col, { y: target, duration: 0.45, ease: "power2.inOut" }, a.at);
+          y = target;
+        }
+        words.forEach((w) => tl.fromTo(w, { opacity: 0.12 }, { opacity: 1, duration: 0.18 }, Number(w.dataset.at)));
+      }
+      // While the first line is being heard: three dots breathing.
+      for (let k = 0; k < Math.floor({{HEARLEN}} / 1.2); k++) {
+        ["#d1", "#d2", "#d3"].forEach((d, j) => tl.fromTo(d, { opacity: 0.3 }, { opacity: 1, duration: 0.3, yoyo: true, repeat: 1 }, {{HEAR}} + k * 1.2 + j * 0.15));
+      }
+      // Saved on "haan": the stamp lands, the note changes.
+      tl.fromTo("#c1-stamp", { opacity: 0, scale: 2.4, rotation: -14 }, { opacity: 0.9, scale: 1, rotation: -9, duration: 0.38, ease: "back.out(1.6)" }, COMMIT);
+      tl.to("#c1-note", { opacity: 0, duration: 0.15 }, COMMIT);
+      tl.to("#c1-done", { opacity: 1, duration: 0.2 }, COMMIT + 0.1);
+      tl.fromTo("#c3-stamp", { opacity: 0, scale: 2.4, rotation: -14 }, { opacity: 0.9, scale: 1, rotation: -9, duration: 0.38, ease: "back.out(1.6)" }, BLOCKED + 0.15);
+      // The ring follows the loudness of the sound track.
+      ENV.forEach((v, i) => tl.to("#floor-ring", { scale: 1 + v * 0.32, duration: 1 / 15, ease: "none" }, i / 15));
+      window.__timelines["floor"] = tl;
+    })();
+  </script>
+</template>

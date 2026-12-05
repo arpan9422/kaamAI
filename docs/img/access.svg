@@ -1,0 +1,79 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1000 470" width="1000" height="470" font-family="Segoe UI, Helvetica, Arial, sans-serif">
+  <defs>
+    <marker id="a" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0 0L10 5L0 10z" fill="#1c2433"/></marker>
+    <style>
+      .n{font-size:13px;font-weight:800;fill:#1c2433}
+      .t{font-size:15px;font-weight:700;fill:#1c2433}
+      .s{font-size:12.5px;fill:#4d5566}
+      .f{font-size:11.5px;fill:#4a3aa8;font-family:Consolas,Menlo,monospace}
+      .box{fill:#fcfbf8;stroke:#1c2433;stroke-width:1.5}
+      .ln{stroke:#1c2433;stroke-width:1.8;fill:none}
+    </style>
+  </defs>
+  <rect width="1000" height="470" fill="#e2e4e3"/>
+  <text x="30" y="42" font-size="24" font-weight="800" fill="#1c2433">Every request: who, which store, what they may do</text>
+  <text x="30" y="64" class="s">Screens and voice tools pass the same checks. The browser's own IDs are never trusted.</text>
+
+  <rect x="30" y="92" width="172" height="130" rx="14" class="box"/>
+  <circle cx="52" cy="116" r="12" fill="#ffc400"/><text x="48" y="121" class="n">1</text>
+  <text x="72" y="121" class="t">Who is it</text>
+  <text x="44" y="148" class="s">Firebase token</text>
+  <text x="44" y="166" class="s">(Google, email) or a</text>
+  <text x="44" y="184" class="s">PIN token for one shift</text>
+  <text x="44" y="208" class="f">auth.py</text>
+
+  <rect x="232" y="92" width="172" height="130" rx="14" class="box"/>
+  <circle cx="254" cy="116" r="12" fill="#ffc400"/><text x="250" y="121" class="n">2</text>
+  <text x="274" y="121" class="t">Which store</text>
+  <text x="246" y="148" class="s">X-Store header, or</text>
+  <text x="246" y="166" class="s">?store= on the voice</text>
+  <text x="246" y="184" class="s">socket and live feed</text>
+
+  <rect x="434" y="92" width="172" height="130" rx="14" class="box"/>
+  <circle cx="456" cy="116" r="12" fill="#ffc400"/><text x="452" y="121" class="n">3</text>
+  <text x="476" y="121" class="t">Still a member?</text>
+  <text x="448" y="148" class="s">checked on every request;</text>
+  <text x="448" y="166" class="s">access removed = out at</text>
+  <text x="448" y="184" class="s">once, open call closed</text>
+
+  <rect x="636" y="92" width="172" height="130" rx="14" class="box"/>
+  <circle cx="658" cy="116" r="12" fill="#ffc400"/><text x="654" y="121" class="n">4</text>
+  <text x="678" y="121" class="t">Position</text>
+  <text x="650" y="148" class="s">permissions such as</text>
+  <text x="650" y="166" class="s">dispatch, see money,</text>
+  <text x="650" y="184" class="s">approve, manage team</text>
+  <text x="650" y="208" class="f">permissions.py</text>
+
+  <rect x="838" y="92" width="134" height="130" rx="14" fill="#fcfbf8" stroke="#1f7a4d" stroke-width="2"/>
+  <circle cx="860" cy="116" r="12" fill="#ffc400"/><text x="856" y="121" class="n">5</text>
+  <text x="880" y="121" class="t">Store filter</text>
+  <text x="852" y="148" class="s">every query gets</text>
+  <text x="852" y="166" class="f">store_id = …</text>
+  <text x="852" y="186" class="s">none set? it fails</text>
+  <text x="852" y="208" class="f">tenancy.py</text>
+
+  <path class="ln" d="M202 157 H230" marker-end="url(#a)"/>
+  <path class="ln" d="M404 157 H432" marker-end="url(#a)"/>
+  <path class="ln" d="M606 157 H634" marker-end="url(#a)"/>
+  <path class="ln" d="M808 157 H836" marker-end="url(#a)"/>
+
+  <text x="30" y="278" font-size="18" font-weight="800" fill="#1c2433">Rupee limits: the first one set wins</text>
+  <text x="30" y="300" class="s">Above a limit the action waits for an approver, whose own "approve up to" caps what they can say yes to.</text>
+
+  <rect x="30" y="320" width="560" height="38" rx="8" fill="#4a3aa8"/>
+  <text x="46" y="344" font-size="14" font-weight="700" fill="#fcfbf8">Position limits</text>
+  <text x="250" y="344" font-size="12.5" fill="#e6e3fb">set by the owner on the Team page</text>
+  <rect x="30" y="366" width="560" height="38" rx="8" fill="#8a7fd0"/>
+  <text x="46" y="390" font-size="14" font-weight="700" fill="#fcfbf8">Store settings</text>
+  <text x="250" y="390" font-size="12.5" fill="#fcfbf8">store-wide, on the Policies page</text>
+  <rect x="30" y="412" width="560" height="38" rx="8" fill="#fcfbf8" stroke="#1c2433" stroke-width="1.2"/>
+  <text x="46" y="436" font-size="14" font-weight="700" fill="#1c2433">rules.yaml defaults</text>
+  <text x="250" y="436" font-size="12.5" fill="#4d5566">dispatch Rs 50,000, payment Rs 25,000, ...</text>
+
+  <rect x="630" y="320" width="342" height="130" rx="14" class="box"/>
+  <text x="648" y="346" class="t">Guardrails</text>
+  <text x="648" y="372" class="s">• a store always keeps an owner</text>
+  <text x="648" y="392" class="s">• only an owner gives owner powers</text>
+  <text x="648" y="412" class="s">• nobody changes their own access</text>
+  <text x="648" y="432" class="s">• every change is in the audit log</text>
+</svg>

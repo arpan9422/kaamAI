@@ -1,0 +1,108 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1000 650" width="1000" height="650" font-family="Segoe UI, Helvetica, Arial, sans-serif">
+  <defs>
+    <marker id="a" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" fill="#1c2433"/></marker>
+    <pattern id="tape" width="20" height="20" patternUnits="userSpaceOnUse" patternTransform="rotate(45)"><rect width="10" height="20" fill="#ffc400"/><rect x="10" width="10" height="20" fill="#1c2433"/></pattern>
+    <style>
+      .t{font-size:15px;font-weight:700;fill:#1c2433}
+      .s{font-size:12.5px;fill:#4d5566}
+      .f{font-size:11.5px;fill:#4a3aa8;font-family:Consolas,Menlo,monospace}
+      .l{font-size:12px;fill:#1c2433;font-weight:600}
+      .box{fill:#fcfbf8;stroke:#1c2433;stroke-width:1.5}
+      .mod{fill:#fff;stroke:#c9ccd1;stroke-width:1.2}
+      .g{fill:#eef0fb;stroke:#4a3aa8;stroke-width:1.5}
+      .db{fill:#fff7d6;stroke:#1c2433;stroke-width:1.5}
+      .ln{stroke:#1c2433;stroke-width:1.6;fill:none}
+    </style>
+  </defs>
+  <rect width="1000" height="650" fill="#e2e4e3"/>
+  <text x="32" y="44" font-size="24" font-weight="800" fill="#1c2433">KaamAI: the big picture</text>
+  <text x="32" y="66" class="s">One container on Cloud Run serves the voice socket, the API and the web app.</text>
+
+  <!-- left: clients -->
+  <rect x="32" y="96" width="220" height="150" rx="14" class="box"/>
+  <text x="50" y="124" class="t">Floor screen</text>
+  <text x="50" y="142" class="s">phone or tablet</text>
+  <text x="50" y="168" class="s">• mic, 16 kHz audio up</text>
+  <text x="50" y="188" class="s">• AI speech, 24 kHz down</text>
+  <text x="50" y="208" class="s">• camera, ~1 frame a second</text>
+  <text x="50" y="228" class="s">• read-back card and stamp</text>
+
+  <rect x="32" y="272" width="220" height="132" rx="14" class="box"/>
+  <text x="50" y="300" class="t">Manager desk</text>
+  <text x="50" y="326" class="s">• live feed of the floor</text>
+  <text x="50" y="346" class="s">• approve or reject</text>
+  <text x="50" y="366" class="s">• money, stock, reorder,</text>
+  <text x="50" y="384" class="s">  import, insights, team</text>
+
+  <rect x="32" y="430" width="220" height="92" rx="14" class="box"/>
+  <text x="50" y="458" class="t">Homepage</text>
+  <text x="50" y="482" class="s">• video of a real call</text>
+  <text x="50" y="502" class="s">• desk demo on sample data</text>
+
+  <!-- middle: container -->
+  <rect x="318" y="84" width="364" height="444" rx="16" fill="#fcfbf8" stroke="#1c2433" stroke-width="2"/>
+  <rect x="319" y="85" width="362" height="10" fill="url(#tape)"/>
+  <text x="338" y="120" class="t">Cloud Run container (FastAPI)</text>
+  <g>
+    <rect x="338" y="134" width="324" height="54" rx="10" class="mod"/>
+    <text x="352" y="157" class="l">Voice bridge: audio both ways, tool calls</text>
+    <text x="352" y="176" class="f">voice/live_proxy.py</text>
+    <rect x="338" y="196" width="324" height="54" rx="10" class="mod"/>
+    <text x="352" y="219" class="l">Tools: look-ups run, writes only draft</text>
+    <text x="352" y="238" class="f">tools/*.py, tools/pending.py</text>
+    <rect x="338" y="258" width="324" height="54" rx="10" fill="#fff" stroke="#c3292b" stroke-width="1.6"/>
+    <text x="352" y="281" class="l">Rules engine and the "haan" check</text>
+    <text x="352" y="300" class="f">rules/engine.py, confirm.py</text>
+    <rect x="338" y="320" width="324" height="54" rx="10" class="mod"/>
+    <text x="352" y="343" class="l">REST API and live feed</text>
+    <text x="352" y="362" class="f">api/*.py, events.py, approvals.py</text>
+    <rect x="338" y="382" width="324" height="54" rx="10" class="mod"/>
+    <text x="352" y="405" class="l">Who is it, which store, what may they do</text>
+    <text x="352" y="424" class="f">auth.py, tenancy.py, permissions.py</text>
+    <rect x="338" y="444" width="324" height="66" rx="10" class="mod"/>
+    <text x="352" y="467" class="l">Memory, photos, reorder, import</text>
+    <text x="352" y="486" class="f">agent/memory.py, llm.py, bills.py,</text>
+    <text x="352" y="502" class="f">reorder.py, importer.py, tools/vision.py</text>
+  </g>
+
+  <!-- right: Google services -->
+  <rect x="748" y="96" width="220" height="74" rx="14" class="g"/>
+  <text x="766" y="124" class="t">Gemini Live</text>
+  <text x="766" y="146" class="s">listens, speaks, calls tools</text>
+  <rect x="748" y="190" width="220" height="92" rx="14" class="g"/>
+  <text x="766" y="218" class="t">Gemini flash and lite</text>
+  <text x="766" y="240" class="s">bills, registers, camera</text>
+  <text x="766" y="258" class="s">counts, reorder, notes,</text>
+  <text x="766" y="276" class="s">SOP search embeddings</text>
+  <rect x="748" y="302" width="220" height="64" rx="14" class="g"/>
+  <text x="766" y="330" class="t">Cloud Translation</text>
+  <text x="766" y="350" class="s">Hindi and Marathi screens</text>
+  <rect x="748" y="386" width="220" height="64" rx="14" class="g"/>
+  <text x="766" y="414" class="t">Firebase Auth</text>
+  <text x="766" y="434" class="s">Google or email sign-in</text>
+
+  <!-- bottom: data -->
+  <rect x="318" y="566" width="170" height="64" rx="12" class="db"/>
+  <text x="334" y="592" class="t">Postgres 16</text>
+  <text x="334" y="612" class="s">records, audit, memory</text>
+  <rect x="512" y="566" width="170" height="64" rx="12" class="db"/>
+  <text x="528" y="592" class="t">Redis 7</text>
+  <text x="528" y="612" class="s">call state, event bus</text>
+  <rect x="748" y="566" width="220" height="64" rx="12" class="db"/>
+  <text x="766" y="592" class="t">Cloud Storage</text>
+  <text x="766" y="612" class="s">bill and register photos</text>
+
+  <!-- arrows -->
+  <path class="ln" d="M252 160 H338" marker-start="url(#a)" marker-end="url(#a)"/>
+  <text x="262" y="152" class="l">/ws/voice</text>
+  <path class="ln" d="M252 346 H338" marker-start="url(#a)" marker-end="url(#a)"/>
+  <text x="262" y="336" class="l">REST, SSE</text>
+  <path class="ln" d="M252 476 H290 V346" />
+  <path class="ln" d="M662 150 L748 132" marker-start="url(#a)" marker-end="url(#a)"/>
+  <path class="ln" d="M662 470 L705 470 L705 236 L748 236" marker-end="url(#a)"/>
+  <path class="ln" d="M662 342 L748 334" marker-end="url(#a)"/>
+  <path class="ln" d="M662 410 L748 418" marker-end="url(#a)"/>
+  <path class="ln" d="M403 528 V566" marker-start="url(#a)" marker-end="url(#a)"/>
+  <path class="ln" d="M597 528 V566" marker-start="url(#a)" marker-end="url(#a)"/>
+  <path class="ln" d="M682 510 H720 V598 H748" marker-end="url(#a)"/>
+</svg>

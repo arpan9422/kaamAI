@@ -1,0 +1,119 @@
+<template>
+  <style>
+    @font-face { font-family: "Stencil"; src: url("assets/fonts/stencil-800.woff2") format("woff2"); font-weight: 800; }
+    @font-face { font-family: "Anek"; src: url("assets/fonts/anek-latin.woff2") format("woff2"); font-weight: 100 800; unicode-range: U+0000-024F, U+2000-206F, U+20B9; }
+    @font-face { font-family: "Anek"; src: url("assets/fonts/anek-deva.woff2") format("woff2"); font-weight: 100 800; unicode-range: U+0900-097F, U+200C-200D, U+25CC, U+A8E0-A8FF; }
+    #root {
+      position: absolute; inset: 0; overflow: hidden;
+      background: #e2e4e3; color: #1c2433; font-family: "Anek", sans-serif;
+      --ink: #1c2433; --soft: #4d5566; --paper: #fcfbf8; --hazard: #ffc400; --stamp: #4a3aa8; --hold: #c3292b; --go: #1f7a4d; --floor: #e2e4e3;
+    }
+    #floor-top { position: absolute; left: 0; right: 0; top: 0; height: 158px; padding: 78px 32px 0; display: flex; justify-content: space-between; align-items: flex-end; }
+    #floor-brand { font-family: "Stencil"; font-weight: 800; font-size: 50px; line-height: 0.8; letter-spacing: 0.02em; }
+    #floor-who { text-align: right; font-size: 22px; line-height: 1.25; color: var(--soft); }
+    #floor-who b { color: var(--ink); font-weight: 600; }
+    .live { display: inline-flex; align-items: center; gap: 8px; }
+    .live i { width: 11px; height: 11px; border-radius: 50%; background: var(--go); display: inline-block; }
+    #floor-tape { position: absolute; left: 0; right: 0; top: 170px; height: 8px; background: repeating-linear-gradient(-45deg, var(--hazard) 0 14px, var(--ink) 14px 28px); }
+    #floor-view { position: absolute; left: 0; right: 0; top: 178px; bottom: 268px; overflow: hidden; }
+    #floor-col { padding: 26px 24px 30px; display: flex; flex-direction: column; gap: 20px; }
+    .row { display: flex; }
+    .row.me { justify-content: flex-end; }
+    .bubble { max-width: 86%; padding: 16px 24px 18px; font-size: 29px; line-height: 1.28; border-radius: 28px; }
+    .bubble.me { background: var(--ink); color: var(--paper); border-bottom-right-radius: 8px; }
+    .bubble.ai { background: var(--paper); border-bottom-left-radius: 8px; box-shadow: 0 2px 0 rgb(0 0 0 / 0.04); }
+    .bubble.ai p { margin: 0; }
+    .who { display: block; font-size: 19px; font-weight: 600; color: var(--soft); margin-bottom: 4px; }
+    .card .perf { height: 16px; background-image: radial-gradient(circle at 12px 0, var(--floor) 8px, transparent 8.5px); background-size: 24px 16px; background-repeat: repeat-x; background-color: var(--paper); }
+    .card .body { background: var(--paper); border-radius: 0 0 20px 20px; padding: 6px 28px 22px; }
+    .card.held .body { box-shadow: inset 6px 0 0 var(--hold); }
+    .label { margin: 0; font-size: 21px; color: var(--soft); }
+    .what { margin: 4px 0 0; font-size: 30px; line-height: 1.28; }
+    .what b { font-weight: 700; }
+    .foot { position: relative; margin-top: 12px; height: 70px; }
+    .note { position: absolute; left: 0; bottom: 6px; margin: 0; font-size: 23px; font-weight: 600; color: var(--soft); }
+    .note.done { color: var(--go); opacity: 0; }
+    .stamp {
+      position: absolute; right: 6px; bottom: 4px; font-family: "Stencil"; font-weight: 800; font-size: 52px; line-height: 1;
+      letter-spacing: 0.06em; padding: 4px 18px 2px; border: 5px solid currentColor; border-radius: 8px; outline: 3px solid currentColor; outline-offset: 4px;
+      mask-image: radial-gradient(circle at 30% 40%, #000 55%, rgb(0 0 0 / 0.75) 70%, #000 85%); mix-blend-mode: multiply; opacity: 0;
+    }
+    .stamp.violet { color: var(--stamp); }
+    .stamp.red { color: var(--hold); }
+    #floor-dots { position: absolute; right: 24px; top: 26px; padding: 26px 30px; border-radius: 28px; border-bottom-right-radius: 8px; background: var(--ink); display: flex; gap: 10px; }
+    #floor-dots i { width: 14px; height: 14px; border-radius: 50%; background: var(--paper); display: block; }
+    #floor-bottom { position: absolute; left: 0; right: 0; bottom: 0; height: 268px; }
+    .status { position: absolute; left: 0; right: 0; top: 4px; margin: 0; text-align: center; font-size: 25px; font-weight: 600; color: var(--soft); }
+    .status.speak { color: var(--ink); }
+    .status.hear { color: var(--ink); }
+    #floor-ring { position: absolute; left: 50%; bottom: 44px; width: 156px; height: 156px; margin-left: -78px; border-radius: 50%; background: rgb(255 196 0 / 0.35); }
+    #floor-mic { position: absolute; left: 50%; bottom: 44px; width: 156px; height: 156px; margin-left: -78px; border-radius: 50%; background: var(--hazard); display: grid; place-items: center; box-shadow: 0 10px 24px -12px rgb(0 0 0 / 0.45); }
+    #floor-mic svg { width: 66px; height: 66px; }
+  </style>
+  <div id="root" data-composition-id="floor" data-width="600" data-height="1200" data-layout-allow-overflow>
+    <div id="floor-top">
+      <span id="floor-brand">KaamAI</span>
+      <span id="floor-who"><b>Ramesh</b> · Pune dock<br /><span class="live"><i></i>Live · Gemini</span></span>
+    </div>
+    <div id="floor-tape" data-layout-allow-occlusion></div>
+    <div id="floor-view" data-layout-allow-overflow>
+      <div id="floor-dots" class="clip" data-start="0.67" data-duration="6.77" data-track-index="1"><i id="d1"></i><i id="d2"></i><i id="d3"></i></div>
+      <div id="floor-col">
+        <div id="u1" class="row me"><p class="bubble me" lang="hi-Latn">Order 4521 ke 40 cartons Pune dispatch karo. Nahi nahi, 45 cartons.</p></div>
+        <div id="c1" class="card"><div class="perf"></div><div class="body"><p class="label">Read back for you to confirm</p><p class="what">Dispatch <b>45 carton</b> Glucose Biscuits (carton of 48) for order 4521 (Sharma Traders) to Pune. Value Rs 21,600.</p><div class="foot"><p id="c1-note" class="note">Waiting for haan</p><span id="c1-done" class="note done">Saved · Shipment 1</span><span id="c1-stamp" class="stamp violet">DISPATCHED</span></div></div></div>
+        <div id="a1" class="row"><div class="bubble ai"><span class="who">KaamAI</span><p lang="hi-Latn"><span class="w" data-at="8.89">Order 4521</span><span class="w" data-at="9.25"> ke</span><span class="w" data-at="9.38"> liye 45</span><span class="w" data-at="9.5"> cartons</span><span class="w" data-at="9.59"> Glucose</span><span class="w" data-at="9.74"> Biscuits</span><span class="w" data-at="9.8"> Pune</span><span class="w" data-at="9.88"> dispatch</span><span class="w" data-at="10.07"> kar doon?</span><span class="w" data-at="10.22"> Sharma</span><span class="w" data-at="10.31"> Traders</span><span class="w" data-at="10.35"> ka order</span><span class="w" data-at="10.49"> hai, value</span><span class="w" data-at="10.72"> Rs 21,600.</span><span class="w" data-at="10.94"> Batao,</span><span class="w" data-at="11.11"> dispatch</span><span class="w" data-at="11.27"> karun?</span></p></div></div>
+        <div id="u2" class="row me"><p class="bubble me" lang="hi">हां, डिस्पैच कर दो।</p></div>
+        <div id="a2" class="row"><div class="bubble ai"><span class="who">KaamAI</span><p lang="hi-Latn"><span class="w" data-at="22.15">हो गया,</span><span class="w" data-at="22.37"> Shipment</span><span class="w" data-at="22.59"> 1 Pune</span><span class="w" data-at="22.66"> dispatch</span><span class="w" data-at="22.75"> ho</span><span class="w" data-at="22.85"> gaya hai.</span></p></div></div>
+        <div id="u3" class="row me"><p class="bubble me" lang="hi-Latn">Order 4521K 45 cartons Pune bhejo.</p></div>
+        <div id="c3" class="card held"><div class="perf"></div><div class="body"><p class="label">Not saved</p><p class="what">Looks like a duplicate: the same items for order 4521 already went out as shipment 1 just now.</p><div class="foot"><p class="note">Rule: no same dispatch twice</p><span id="c3-stamp" class="stamp red">HOLD</span></div></div></div>
+        <div id="a3" class="row"><div class="bubble ai"><span class="who">KaamAI</span><p lang="hi-Latn"><span class="w" data-at="32.16">Bhai, ye</span><span class="w" data-at="32.32"> order</span><span class="w" data-at="32.4"> toh abhi</span><span class="w" data-at="32.44"> just</span><span class="w" data-at="32.5"> bheja</span><span class="w" data-at="32.59"> shipment</span><span class="w" data-at="32.7"> 1 banake.</span><span class="w" data-at="32.96"> Duplicate</span><span class="w" data-at="33.04"> lag raha</span><span class="w" data-at="33.19"> hai, ek</span><span class="w" data-at="33.28"> baar check</span><span class="w" data-at="33.46"> karlo.</span></p></div></div>
+      </div>
+    </div>
+    <div id="floor-bottom">
+      <p id="s0" class="clip status listen" data-start="0.0" data-duration="0.67" data-track-index="2">Listening</p><p id="s1" class="clip status hear" data-start="0.67" data-duration="5.74" data-track-index="2">Hearing you</p><p id="s2" class="clip status think" data-start="6.41" data-duration="2.48" data-track-index="2">Checking</p><p id="s3" class="clip status speak" data-start="8.89" data-duration="8.67" data-track-index="2">KaamAI is speaking</p><p id="s4" class="clip status listen" data-start="17.56" data-duration="0.6" data-track-index="2">Listening</p><p id="s5" class="clip status hear" data-start="18.16" data-duration="1.59" data-track-index="2">Hearing you</p><p id="s6" class="clip status think" data-start="19.75" data-duration="2.4" data-track-index="2">Checking</p><p id="s7" class="clip status speak" data-start="22.15" data-duration="2.73" data-track-index="2">KaamAI is speaking</p><p id="s8" class="clip status listen" data-start="24.88" data-duration="0.6" data-track-index="2">Listening</p><p id="s9" class="clip status hear" data-start="25.48" data-duration="4.17" data-track-index="2">Hearing you</p><p id="s10" class="clip status think" data-start="29.65" data-duration="2.51" data-track-index="2">Checking</p><p id="s11" class="clip status speak" data-start="32.16" data-duration="4.84" data-track-index="2">KaamAI is speaking</p><p id="s12" class="clip status listen" data-start="37.0" data-duration="2.4" data-track-index="2">Listening</p>
+      <div id="floor-ring"></div>
+      <div id="floor-mic">
+        <svg viewBox="0 0 24 24" fill="none" stroke="#1c2433" stroke-width="2.2" stroke-linecap="round"><rect x="9" y="3" width="6" height="11" rx="3" /><path d="M5 11a7 7 0 0 0 14 0M12 18v3" /></svg>
+      </div>
+    </div>
+  </div>
+  <script>
+    (async () => {
+      const APPEAR = [{"id": "u1", "at": 7.44}, {"id": "c1", "at": 7.72}, {"id": "a1", "at": 8.89}, {"id": "u2", "at": 20.82}, {"id": "a2", "at": 22.15}, {"id": "u3", "at": 30.83}, {"id": "c3", "at": 31.05}, {"id": "a3", "at": 32.16}];
+      const ENV = [0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.52, 0.8, 0.77, 0.54, 0.74, 0.69, 0.27, 0.13, 0.36, 0.7, 0.78, 0.47, 0.12, 0.66, 0.68, 0.55, 0.18, 0.02, 0.66, 0.6, 0.44, 0.64, 0.53, 0.52, 0.23, 0.4, 0.5, 0.06, 0.01, 0.24, 0.62, 0.61, 0.55, 0.58, 0.23, 0.16, 0.64, 0.61, 0.18, 0.54, 0.54, 0.28, 0.11, 0.01, 0.54, 0.61, 0.65, 0.44, 0.64, 0.22, 0.5, 0.65, 0.35, 0.16, 0.37, 0.29, 0.21, 0.06, 0.03, 0.06, 0.06, 0.03, 0.6, 0.77, 0.62, 0.46, 0.21, 0.04, 0.02, 0.07, 0.6, 0.52, 0.34, 0.76, 0.61, 0.69, 0.32, 0.24, 0.59, 0.33, 0.26, 0.23, 0.21, 0.24, 0.16, 0.02, 0.01, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.01, 0.25, 0.76, 0.59, 0.64, 0.81, 0.34, 0.16, 0.64, 0.78, 0.37, 0.55, 0.69, 0.41, 0.47, 0.57, 0.66, 0.61, 0.46, 0.62, 0.5, 0.71, 0.42, 0.47, 0.56, 0.29, 0.54, 0.54, 0.5, 0.46, 0.29, 0.63, 0.53, 0.36, 0.53, 0.48, 0.46, 0.57, 0.14, 0.62, 0.54, 0.25, 0.55, 0.38, 0.39, 0.5, 0.21, 0.31, 0.55, 0.63, 0.64, 0.6, 0.44, 0.14, 0.67, 0.48, 0.23, 0.43, 0.56, 0.35, 0.58, 0.57, 0.37, 0.05, 0.05, 0.08, 0.1, 0.06, 0.27, 0.61, 0.7, 0.62, 0.67, 0.22, 0.69, 0.57, 0.73, 0.49, 0.2, 0.72, 0.71, 0.57, 0.69, 0.59, 0.56, 0.66, 0.54, 0.72, 0.57, 0.58, 0.62, 0.68, 0.7, 0.58, 0.09, 0.45, 0.49, 0.56, 0.56, 0.73, 0.49, 0.27, 0.46, 0.55, 0.42, 0.4, 0.44, 0.15, 0.02, 0.02, 0.38, 0.42, 0.69, 0.52, 0.17, 0.04, 0.02, 0.21, 0.59, 0.27, 0.63, 0.61, 0.19, 0.39, 0.63, 0.57, 0.5, 0.06, 0.02, 0.01, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.27, 0.39, 0.71, 0.83, 0.59, 0.43, 0.28, 0.2, 0.33, 0.5, 0.72, 0.24, 0.03, 0.72, 0.7, 0.21, 0.26, 0.67, 0.41, 0.27, 0.46, 0.31, 0.13, 0.04, 0.02, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.05, 0.67, 0.79, 0.4, 0.64, 0.76, 0.7, 0.38, 0.04, 0.07, 0.06, 0.04, 0.34, 0.56, 0.39, 0.22, 0.7, 0.59, 0.43, 0.72, 0.6, 0.41, 0.39, 0.59, 0.62, 0.59, 0.59, 0.47, 0.33, 0.73, 0.55, 0.32, 0.54, 0.56, 0.42, 0.58, 0.5, 0.35, 0.34, 0.14, 0.04, 0.02, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.42, 0.74, 0.61, 0.64, 0.84, 0.63, 0.27, 0.1, 0.25, 0.68, 0.84, 0.39, 0.1, 0.48, 0.61, 0.52, 0.27, 0.03, 0.41, 0.6, 0.42, 0.36, 0.44, 0.58, 0.53, 0.54, 0.1, 0.43, 0.49, 0.32, 0.03, 0.05, 0.03, 0.01, 0.47, 0.57, 0.47, 0.3, 0.65, 0.54, 0.71, 0.49, 0.27, 0.13, 0.63, 0.57, 0.27, 0.6, 0.48, 0.28, 0.25, 0.02, 0.35, 0.77, 0.68, 0.74, 0.58, 0.61, 0.46, 0.23, 0.25, 0.09, 0.01, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.12, 0.55, 0.69, 0.79, 0.91, 1.0, 0.88, 0.84, 0.75, 0.63, 0.68, 0.34, 0.8, 0.7, 0.63, 0.6, 0.65, 0.72, 0.26, 0.42, 0.78, 0.68, 0.75, 0.62, 0.48, 0.6, 0.15, 0.53, 0.72, 0.4, 0.56, 0.67, 0.46, 0.59, 0.57, 0.5, 0.27, 0.29, 0.52, 0.27, 0.1, 0.01, 0.01, 0.25, 0.51, 0.24, 0.54, 0.55, 0.57, 0.6, 0.67, 0.62, 0.45, 0.65, 0.64, 0.67, 0.33, 0.77, 0.58, 0.36, 0.78, 0.28, 0.62, 0.44, 0.04, 0.53, 0.35, 0.4, 0.33, 0.06, 0.01, 0.01, 0.01, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0];
+      const COMMIT = 21.07;
+      const BLOCKED = 31.05;
+      await document.fonts.ready;
+      const tl = gsap.timeline({ paused: true });
+      const view = document.querySelector("#floor-view");
+      const col = document.querySelector("#floor-col");
+      const H = view.clientHeight;
+      // Each block arrives when the app showed it; the column scrolls so the newest one is in view.
+      let y = 0;
+      for (const a of APPEAR) {
+        const el = document.getElementById(a.id);
+        tl.fromTo(el, { opacity: 0, y: 14 }, { opacity: 1, y: 0, duration: 0.3, ease: "power2.out" }, a.at);
+        const words = el.querySelectorAll(".w");
+        const bottom = el.offsetTop + el.offsetHeight + 30;
+        const target = Math.min(0, H - bottom);
+        if (target < y) {
+          tl.to(col, { y: target, duration: 0.45, ease: "power2.inOut" }, a.at);
+          y = target;
+        }
+        words.forEach((w) => tl.fromTo(w, { opacity: 0.12 }, { opacity: 1, duration: 0.18 }, Number(w.dataset.at)));
+      }
+      // While the first line is being heard: three dots breathing.
+      for (let k = 0; k < Math.floor(6.77 / 1.2); k++) {
+        ["#d1", "#d2", "#d3"].forEach((d, j) => tl.fromTo(d, { opacity: 0.3 }, { opacity: 1, duration: 0.3, yoyo: true, repeat: 1 }, 0.67 + k * 1.2 + j * 0.15));
+      }
+      // Saved on "haan": the stamp lands, the note changes.
+      tl.fromTo("#c1-stamp", { opacity: 0, scale: 2.4, rotation: -14 }, { opacity: 0.9, scale: 1, rotation: -9, duration: 0.38, ease: "back.out(1.6)" }, COMMIT);
+      tl.to("#c1-note", { opacity: 0, duration: 0.15 }, COMMIT);
+      tl.to("#c1-done", { opacity: 1, duration: 0.2 }, COMMIT + 0.1);
+      tl.fromTo("#c3-stamp", { opacity: 0, scale: 2.4, rotation: -14 }, { opacity: 0.9, scale: 1, rotation: -9, duration: 0.38, ease: "back.out(1.6)" }, BLOCKED + 0.15);
+      // The ring follows the loudness of the sound track.
+      ENV.forEach((v, i) => tl.to("#floor-ring", { scale: 1 + v * 0.32, duration: 1 / 15, ease: "none" }, i / 15));
+      window.__timelines["floor"] = tl;
+    })();
+  </script>
+</template>

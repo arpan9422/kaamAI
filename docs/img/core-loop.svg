@@ -1,0 +1,112 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1000 640" width="1000" height="640" font-family="Segoe UI, Helvetica, Arial, sans-serif">
+  <defs>
+    <marker id="a" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0 0L10 5L0 10z" fill="#1c2433"/></marker>
+    <marker id="r" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0 0L10 5L0 10z" fill="#c3292b"/></marker>
+    <marker id="v" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0 0L10 5L0 10z" fill="#4a3aa8"/></marker>
+    <style>
+      .n{font-size:13px;font-weight:800;fill:#1c2433}
+      .t{font-size:15px;font-weight:700;fill:#1c2433}
+      .s{font-size:12.5px;fill:#4d5566}
+      .q{font-size:12.5px;fill:#1c2433;font-style:italic}
+      .f{font-size:11.5px;fill:#4a3aa8;font-family:Consolas,Menlo,monospace}
+      .box{fill:#fcfbf8;stroke:#1c2433;stroke-width:1.5}
+      .ln{stroke:#1c2433;stroke-width:1.8;fill:none}
+    </style>
+  </defs>
+  <rect width="1000" height="640" fill="#e2e4e3"/>
+  <text x="40" y="42" font-size="24" font-weight="800" fill="#1c2433">The core loop: speak, read back, "haan", saved</text>
+  <text x="40" y="64" class="s">Gemini proposes. Code decides what is allowed and does the writing.</text>
+
+  <!-- row 1 -->
+  <rect x="40" y="90" width="200" height="116" rx="14" class="box"/>
+  <circle cx="62" cy="114" r="12" fill="#ffc400"/><text x="58" y="119" class="n">1</text>
+  <text x="82" y="119" class="t">Worker speaks</text>
+  <text x="56" y="146" class="q">"Order 4521 ke 40 cartons</text>
+  <text x="56" y="164" class="q">Pune dispatch karo…</text>
+  <text x="56" y="182" class="q">nahi, 45"</text>
+
+  <rect x="280" y="90" width="200" height="116" rx="14" class="box"/>
+  <circle cx="302" cy="114" r="12" fill="#ffc400"/><text x="298" y="119" class="n">2</text>
+  <text x="322" y="119" class="t">Gemini calls a tool</text>
+  <text x="296" y="146" class="f">create_shipment(4521, 45)</text>
+  <text x="296" y="168" class="s">the 45 draft replaces the 40</text>
+  <text x="296" y="186" class="s">unsure what it heard? asks</text>
+
+  <rect x="520" y="90" width="200" height="116" rx="14" fill="#fcfbf8" stroke="#c3292b" stroke-width="2"/>
+  <circle cx="542" cy="114" r="12" fill="#ffc400"/><text x="538" y="119" class="n">3</text>
+  <text x="562" y="119" class="t">Rules engine</text>
+  <text x="536" y="146" class="s">may this position dispatch?</text>
+  <text x="536" y="164" class="s">duplicate? on the order?</text>
+  <text x="536" y="182" class="s">value under the limit?</text>
+  <text x="536" y="198" class="f">rules/engine.py</text>
+
+  <rect x="760" y="90" width="200" height="116" rx="14" class="box"/>
+  <circle cx="782" cy="114" r="12" fill="#ffc400"/><text x="778" y="119" class="n">4</text>
+  <text x="802" y="119" class="t">Draft, read back</text>
+  <text x="776" y="146" class="s">PendingAction saved as draft</text>
+  <text x="776" y="164" class="s">AI reads it back in the</text>
+  <text x="776" y="182" class="s">worker's language</text>
+  <text x="776" y="198" class="f">tools/pending.py</text>
+
+  <path class="ln" d="M240 148 H278" marker-end="url(#a)"/>
+  <path class="ln" d="M480 148 H518" marker-end="url(#a)"/>
+  <path class="ln" d="M720 148 H758" marker-end="url(#a)"/>
+  <text x="726" y="140" font-size="11" font-weight="700" fill="#1f7a4d">allow</text>
+
+  <!-- rules branches -->
+  <rect x="400" y="250" width="200" height="62" rx="12" fill="#fbeaea" stroke="#c3292b" stroke-width="1.6"/>
+  <text x="416" y="276" class="t" style="fill:#c3292b">Blocked</text>
+  <text x="416" y="296" class="s">AI says why; nothing saved</text>
+  <rect x="620" y="250" width="200" height="62" rx="12" fill="#eef0fb" stroke="#4a3aa8" stroke-width="1.6"/>
+  <text x="636" y="276" class="t">Over a limit</text>
+  <text x="636" y="296" class="s">waits for a manager</text>
+  <path d="M580 206 L520 248" stroke="#c3292b" stroke-width="1.8" fill="none" marker-end="url(#r)"/>
+  <path d="M660 206 L700 248" stroke="#4a3aa8" stroke-width="1.8" fill="none" marker-end="url(#v)"/>
+  <path d="M720 312 V350 H380 V388" stroke="#4a3aa8" stroke-width="1.8" stroke-dasharray="6 5" fill="none" marker-end="url(#v)"/>
+  <text x="392" y="342" font-size="12" font-weight="600" fill="#4a3aa8">manager approves: rules checked again, same save</text>
+
+  <!-- row 2 -->
+  <path class="ln" d="M860 206 V388" marker-end="url(#a)"/>
+
+  <rect x="760" y="390" width="200" height="116" rx="14" class="box"/>
+  <circle cx="782" cy="414" r="12" fill="#ffc400"/><text x="778" y="419" class="n">5</text>
+  <text x="802" y="419" class="t">Worker answers</text>
+  <text x="776" y="448" class="q">"haan, dispatch kar do"</text>
+  <text x="776" y="472" class="s">Gemini calls</text>
+  <text x="776" y="490" class="f">confirm_action</text>
+
+  <rect x="520" y="390" width="200" height="116" rx="14" fill="#fcfbf8" stroke="#c3292b" stroke-width="2"/>
+  <circle cx="542" cy="414" r="12" fill="#ffc400"/><text x="538" y="419" class="n">6</text>
+  <text x="562" y="419" class="t">Server checks words</text>
+  <text x="536" y="448" class="s">the worker's own transcript</text>
+  <text x="536" y="466" class="s">must hold a yes word and</text>
+  <text x="536" y="484" class="s">no "nahi", "ruko", "nako"</text>
+  <text x="536" y="500" class="f">confirm.py</text>
+
+  <rect x="280" y="390" width="200" height="116" rx="14" fill="#fcfbf8" stroke="#1f7a4d" stroke-width="2"/>
+  <circle cx="302" cy="414" r="12" fill="#ffc400"/><text x="298" y="419" class="n">7</text>
+  <text x="322" y="419" class="t">Saved together</text>
+  <text x="296" y="448" class="s">shipment created,</text>
+  <text x="296" y="466" class="s">stock reserved, ledger</text>
+  <text x="296" y="484" class="s">entry and audit row</text>
+
+  <rect x="40" y="390" width="200" height="116" rx="14" class="box"/>
+  <circle cx="62" cy="414" r="12" fill="#ffc400"/><text x="58" y="419" class="n">8</text>
+  <text x="82" y="419" class="t">Everyone sees it</text>
+  <text x="56" y="448" class="s">DISPATCHED stamp on</text>
+  <text x="56" y="466" class="s">the phone, and the event</text>
+  <text x="56" y="484" class="s">live on every desk</text>
+
+  <path class="ln" d="M760 448 H722" marker-end="url(#a)"/>
+  <path class="ln" d="M520 448 H482" marker-end="url(#a)"/>
+  <text x="488" y="440" font-size="11" font-weight="700" fill="#1f7a4d">yes</text>
+  <path class="ln" d="M280 448 H242" marker-end="url(#a)"/>
+
+  <rect x="520" y="550" width="200" height="62" rx="12" fill="#fbeaea" stroke="#c3292b" stroke-width="1.6"/>
+  <text x="536" y="576" class="t" style="fill:#c3292b">No clear yes</text>
+  <text x="536" y="596" class="s">nothing is saved</text>
+  <path d="M620 506 V548" stroke="#c3292b" stroke-width="1.8" fill="none" marker-end="url(#r)"/>
+
+  <text x="40" y="560" class="s">Asking for the same dispatch again</text>
+  <text x="40" y="578" class="s">is stopped at step 3 as a duplicate.</text>
+</svg>
