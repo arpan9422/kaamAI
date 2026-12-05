@@ -570,6 +570,10 @@ export function describe(tool: string, args: Record<string, unknown>, r?: Record
     case 'look_and_count': {
       const image = r.photo_url ? String(r.photo_url) : undefined
       const what = String(args.what ?? '')
+      if (r.sure === false) {
+        const counts = (r.counts as { count: number }[] | undefined)?.map((c) => c.count).join(' and ') ?? String(r.count)
+        return { text: `Camera count not sure: ${counts} ${what}. Asked to count again`, tone: 'wait', image }
+      }
       if (r.expected == null) return { text: `Counted by camera: ${r.count} ${what}`, tone: 'ok', image }
       return {
         text: `Counted by camera: ${r.count} / ${r.expected} ${what} (${String(r.against)})${r.matches ? '' : ', does not match'}`,

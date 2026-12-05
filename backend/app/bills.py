@@ -7,11 +7,10 @@ import logging
 import uuid
 from pathlib import Path
 
-from google import genai
-from google.genai import errors as genai_errors
 from google.genai import types
 from sqlalchemy import select
 
+from app import llm
 from app.config import BACKEND_DIR, get_settings
 from app.db import SessionLocal
 from app.models import Attachment, Product
@@ -94,31 +93,21 @@ SCHEMA = {
 
 async def ask_images(images: list[tuple[bytes, str]], prompt: str, schema: dict,
                      busy: str = "Photo reading is busy right now. Try again in a minute.") -> dict:
-    """Send photos and a prompt to the Gemini vision model and get JSON back in `schema`.
-    Busy or rate-limited models fall through to the next one in the list."""
-    s = get_settings()
-    if not s.gemini_api_key:
+    """Send photos and a prompt to the vision models and get JSON back in `schema`.
+    Busy or rate-limited models fall through to the next one in the list (app/llm.py)."""
+    if not get_settings().gemini_api_key:
         raise BillError("Reading photos needs GEMINI_API_KEY on the server.")
-    client = genai.Client(api_key=s.gemini_api_key, http_options=types.HttpOptions(api_version="v1beta"))
-    models = [s.gemini_vision_model, *[m.strip() for m in s.gemini_vision_fallbacks.split(",") if m.strip()]]
     parts = [types.Part.from_bytes(data=d, mime_type=m) for d, m in images]
-    resp = None
-    for model in models:
-        try:
-            resp = await client.aio.models.generate_content(
-                model=model,
-                contents=[*parts, prompt],
-                config=types.GenerateContentConfig(response_mime_type="application/json",
-                                                   response_json_schema=schema, temperature=0),
-            )
-            break
-        except genai_errors.APIError as e:
-            if e.code in (429, 500, 503) and model != models[-1]:
-                log.warning("photo reading: %s returned %s, trying next model", model, e.code)
-                continue
-            raise BillError(busy) from e
     try:
-        return json.loads(resp.text or "{}")
+        answer = await llm.generate("vision", [*parts, prompt], schema=schema, timeout=90)
+    except llm.LLMUnavailable as e:
+        raise BillError(busy) from e
+    return parse_json(answer.text)
+
+
+def parse_json(text: str) -> dict:
+    try:
+        return json.loads(text or "{}")
     except json.JSONDecodeError as e:
         raise BillError("Could not read that photo. Try a clearer, straight photo.") from e
 

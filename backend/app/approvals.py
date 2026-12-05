@@ -53,7 +53,7 @@ async def decide(approval_id: int, approver: Member, approve: bool) -> dict:
                                 if approver.can("approve") else f"A {approver.position} can't approve requests.")
         requester = await load_member(db, pa.employee_id)
 
-        live = events.live_sessions.get(pa.session_id)
+        live = await events.find_session(pa.session_id)
         ctx = ToolContext(session_id=pa.session_id, employee_id=pa.employee_id,
                           state=SessionState(pa.session_id), emit=live.emit if live else None)
         now = datetime.now(UTC)

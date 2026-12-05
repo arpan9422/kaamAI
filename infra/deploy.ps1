@@ -165,13 +165,15 @@ function Get-FirebaseEnv {
 
 function Invoke-Deploy($tag) {
     Say "Deploying Cloud Run service $Service"
-    # One instance: live dashboard events fan out in-process. min 1 avoids a cold start on the voice socket.
+    # Scales from 1 to 5 instances: live events and approvals cross instances over Redis pub/sub.
+    # min 1 avoids a cold start on the voice socket; concurrency 40 because a voice call holds a
+    # slot for minutes. 5 instances x 9 DB connections stays under db-g1-small's 50.
     G run deploy $Service --image=$tag --region=$Region --service-account=$Sa --allow-unauthenticated `
         --add-cloudsql-instances=$Connection --set-secrets=$Secrets `
         --set-env-vars="REDIS_URL=$(Get-RedisUrl),UPLOAD_DIR=/mnt/uploads,MEMORY_ENABLED=true,STRICT_CONFIRM=true,$(Get-FirebaseEnv)" `
         --network=default --subnet=default --vpc-egress=private-ranges-only `
         --add-volume="name=uploads,type=cloud-storage,bucket=$Bucket" --add-volume-mount="volume=uploads,mount-path=/mnt/uploads" `
-        --min-instances=1 --max-instances=1 --cpu=1 --memory=1Gi --concurrency=80 --timeout=3600 `
+        --min-instances=1 --max-instances=5 --cpu=1 --memory=1Gi --concurrency=40 --timeout=3600 --cpu-boost `
         --session-affinity --execution-environment=gen2 --port=8080
     $url = & gcloud run services describe $Service --region=$Region --project $Project --format="value(status.url)"
     Say "Live at $url"

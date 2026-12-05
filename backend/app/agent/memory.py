@@ -76,7 +76,9 @@ def get_summarizer() -> Runnable:
         from langchain_google_genai import ChatGoogleGenerativeAI
 
         s = get_settings()
-        models = [s.gemini_vision_model, *[m.strip() for m in s.gemini_vision_fallbacks.split(",") if m.strip()]]
+        from app.llm import models_for
+
+        models = models_for("lite")  # notes are a cheap text job: the lite models first
         llms: list[BaseChatModel] = [ChatGoogleGenerativeAI(model=m, google_api_key=s.gemini_api_key, temperature=0,
                                                             max_retries=1) for m in models]
         _summarizer = llms[0].with_fallbacks(llms[1:]) if len(llms) > 1 else llms[0]

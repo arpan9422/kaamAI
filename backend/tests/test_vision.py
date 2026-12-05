@@ -19,9 +19,9 @@ def camera(monkeypatch):
 
     async def fake(data, prompt, schema):
         asked.append(prompt)
-        return dict(seen)
+        return [dict(seen, model="model-a"), dict(seen, model="model-b")]
 
-    monkeypatch.setattr(vision, "read_frame", fake)
+    monkeypatch.setattr(vision, "count_frame", fake)
     return seen, asked
 
 
@@ -76,3 +76,22 @@ async def test_damage_photo_is_kept_with_the_shipment(ctx, monkeypatch):
     async with SessionLocal() as db:
         a = await db.get(Attachment, r["photo_id"])
     assert a.kind == "damage" and a.extracted["note"] == "do carton geele hain"
+
+
+async def test_two_models_that_disagree_make_the_count_unsure(ctx, monkeypatch):
+    async def fake(data, prompt, schema):
+        return [{"count": 43, "confidence": "high", "model": "model-a"},
+                {"count": 38, "confidence": "medium", "model": "model-b"}]
+
+    monkeypatch.setattr(vision, "count_frame", fake)
+    vision.set_frame(ctx, JPEG)
+    r = await execute(ctx, "look_and_count", {"what": "cartons", "order_ref": "4521"})
+    assert r["sure"] is False and "matches" not in r
+    assert "43 and 38" in r["instruction"] and "count by hand" in r["instruction"]
+    async with SessionLocal() as db:
+        a = await db.get(Attachment, r["photo_id"])
+    assert a.extracted["counts"] == [{"model": "model-a", "count": 43}, {"model": "model-b", "count": 38}]
+
+
+def test_close_counts_agree():
+    assert vision.agree(43, 44) and vision.agree(100, 104) and not vision.agree(43, 38) and not vision.agree(10, 12)

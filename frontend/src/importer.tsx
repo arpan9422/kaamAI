@@ -32,6 +32,7 @@ interface Scan {
   attachment_ids: number[]
   photos: string[]
   rows: (StockRead | KhataRead)[]
+  problems?: string[]
 }
 interface StockRow extends StockRead {
   include: boolean
@@ -230,6 +231,10 @@ export function ImportPage({ canStock, canKhata }: { canStock: boolean; canKhata
               ))}
             </div>
           </div>
+
+          {scan.problems?.map((p) => (
+            <p key={p} role="alert" className="rounded-lg border-l-4 border-hold bg-hold/10 px-3 py-2 text-[17px]">{p}</p>
+          ))}
 
           {scan.rows.length === 0 && <p className="text-[17px] text-ink-soft">No rows could be read. Try a straighter, brighter photo.</p>}
 

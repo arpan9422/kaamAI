@@ -90,3 +90,43 @@ async def test_photos_from_another_store_are_refused(register):
         bad = await other.post("/api/import/commit", json={"kind": "stock", "attachment_ids": r["attachment_ids"],
                                                            "stock": []})
     assert bad.status_code == 400
+
+
+async def test_pages_are_read_in_parallel_and_a_bad_page_is_named(monkeypatch):
+    import asyncio
+
+    from app import bills
+
+    running, peak = [0], [0]
+    pages = {b"p1": [{"name": "Rice", "quantity": 10}], b"p3": [{"name": "Sugar", "quantity": 5}]}
+
+    async def fake(images, kind):
+        (data, _), = images
+        running[0] += 1
+        peak[0] = max(peak[0], running[0])
+        await asyncio.sleep(0.05)
+        running[0] -= 1
+        if data.endswith(b"p2"):
+            raise bills.BillError("blurry")
+        return {"rows": pages[data[-2:]]}
+
+    monkeypatch.setattr(importer, "read_register", fake)
+    files = [("files", (f"p{i}.jpg", b"\xff\xd8\xff\xe0p" + str(i).encode(), "image/jpeg")) for i in (1, 2, 3)]
+    async with as_user(3) as owner:
+        r = (await owner.post("/api/import/scan", data={"kind": "stock"}, files=files)).json()
+    assert peak[0] == 3  # all three pages at once
+    assert [(row["read"], row["photo_url"]) for row in r["rows"]] == [("Rice", r["photos"][0]), ("Sugar", r["photos"][2])]
+    assert r["problems"] == ["Page 2 could not be read. Take a clearer photo of it and add it again."]
+
+
+async def test_every_page_failing_is_an_error(monkeypatch):
+    from app import bills
+
+    async def fake(images, kind):
+        raise bills.BillError("Reading the register is busy right now.")
+
+    monkeypatch.setattr(importer, "read_register", fake)
+    files = [("files", (f"p{i}.jpg", b"\xff\xd8\xff\xe0p" + str(i).encode(), "image/jpeg")) for i in (1, 2)]
+    async with as_user(3) as owner:
+        r = await owner.post("/api/import/scan", data={"kind": "stock"}, files=files)
+    assert r.status_code == 400 and "busy" in r.json()["detail"]

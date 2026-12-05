@@ -27,6 +27,12 @@ class Settings(BaseSettings):
     gemini_vision_model: str = "gemini-3.5-flash"
     # Tried in order if the main model is overloaded (503) or rate-limited (429).
     gemini_vision_fallbacks: str = "gemini-3.8-flash,gemini-2.5-flash"
+    # A model per kind of job (comma lists, tried in order; see app/llm.py).
+    # lite: cheap text jobs (conversation notes). Empty vision = the two settings above.
+    gemini_models_lite: str = "gemini-3.5-flash-lite,gemini-3.1-flash-lite,gemini-3.5-flash"
+    gemini_models_vision: str = ""
+    # reason: reorder planning; the strongest flash first (slower, thinks more).
+    gemini_models_reason: str = "gemini-3.8-flash,gemini-3.5-flash"
     # Embeddings for SOP search.
     gemini_embedding_model: str = "gemini-embedding-001"
 
@@ -35,6 +41,12 @@ class Settings(BaseSettings):
 
     database_url: str = "postgresql+asyncpg://kaam:kaam@localhost:5433/kaamai"
     redis_url: str = "redis://localhost:6380/0"
+    # Share live desk events and approvals with the other instances over Redis pub/sub.
+    event_bus_enabled: bool = True
+    # Database connections per instance: pool + overflow + 3 for memory, times max instances,
+    # must stay under Cloud SQL's limit (db-g1-small: 50). 9 x 5 instances = 45.
+    db_pool_size: int = 4
+    db_max_overflow: int = 2
 
     # When true, confirm_action only commits if the employee's latest spoken
     # turn (from the live transcript) is an affirmative like "haan" / "yes".

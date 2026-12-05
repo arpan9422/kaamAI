@@ -11,7 +11,7 @@ from pydantic import BaseModel, Field
 from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from app import bills
+from app import bills, llm
 from app.models import Attachment, Product, SalesOrder, Shipment
 from app.resolve import resolve_from
 from app.tools.registry import ToolContext, tool
@@ -58,6 +58,23 @@ async def read_frame(data: bytes, prompt: str, schema: dict) -> dict:
     """Tests replace this with a fake."""
     return await bills.ask_images([(data, "image/jpeg")], prompt, schema,
                                   busy="The camera reader is busy right now; count by hand this time.")
+
+
+async def count_frame(data: bytes, prompt: str, schema: dict) -> list[dict]:
+    """Two different vision models count the same frame at once, so a miscount by one is
+    caught instead of trusted. Each answer carries its `model`. Tests replace this."""
+    from google.genai import types
+
+    answers = await llm.generate_many("vision", [types.Part.from_bytes(data=data, mime_type="image/jpeg"), prompt],
+                                      n=2, schema=schema, timeout=45)
+    if not answers:
+        raise bills.BillError("The camera reader is busy right now; count by hand this time.")
+    return [{**bills.parse_json(a.text), "model": a.model} for a in answers]
+
+
+def agree(a: int, b: int) -> bool:
+    """Within one unit, or 5% of a big stack."""
+    return abs(a - b) <= max(1, round(0.05 * max(a, b)))
 
 
 def set_frame(ctx: ToolContext, jpeg: bytes) -> None:
@@ -122,19 +139,29 @@ async def look_and_count(ctx: ToolContext, db: AsyncSession, args: LookAndCountI
     jpeg = latest_frame(ctx)
     if jpeg is None:
         return NO_CAMERA
-    seen = await read_frame(jpeg, COUNT_PROMPT.format(what=args.what), COUNT_SCHEMA)
+    readings = await count_frame(jpeg, COUNT_PROMPT.format(what=args.what), COUNT_SCHEMA)
+    seen = readings[0]
     count = int(seen.get("count") or 0)
+    counts = [{"model": r.get("model"), "count": int(r.get("count") or 0)} for r in readings]
+    sure = all(agree(count, c["count"]) for c in counts)
     expected, source = args.expected, "the draft" if args.expected is not None else None
     if expected is None:
         expected, source = await _expected(db, ctx, args.what, args.order_ref, args.shipment_id)
     a = _save(db, ctx, jpeg, "camera_count", {
         "what": args.what, "count": count, "expected": expected, "source": source,
         "counted": seen.get("counted"), "confidence": seen.get("confidence"), "note": seen.get("note"),
-        "order_ref": args.order_ref, "shipment_id": args.shipment_id})
+        "order_ref": args.order_ref, "shipment_id": args.shipment_id, "counts": counts, "sure": sure})
     await db.flush()
 
     result = {"ok": True, "count": count, "counted": seen.get("counted"), "confidence": seen.get("confidence"),
-              "note": seen.get("note"), "photo_id": a.id, "photo_url": f"/api/uploads/{a.id}"}
+              "note": seen.get("note"), "counts": counts, "sure": sure,
+              "photo_id": a.id, "photo_url": f"/api/uploads/{a.id}"}
+    if not sure:
+        numbers = " and ".join(str(c["count"]) for c in counts)
+        result["instruction"] = (f"Two careful looks at the photo gave different counts ({numbers}), so the count "
+                                 "is not sure. Say both numbers, and ask the employee to step back so every unit is "
+                                 "in view, or to count by hand. Do not change any quantity from this. Nothing was changed.")
+        return result
     if expected is None:
         result["instruction"] = "Tell the employee the count. Nothing was changed."
     else:

@@ -46,7 +46,7 @@ async def _context(body: UiIn, user: User, tapped: bool = False) -> tuple[ToolCo
     elif owner != user.id:
         raise HTTPException(403, "That session belongs to someone else.")
 
-    live = events.live_sessions.get(session_id)
+    live = await events.find_session(session_id)
     collected: list[dict] = []
 
     async def emit(ev: dict) -> None:

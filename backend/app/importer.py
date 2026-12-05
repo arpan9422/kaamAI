@@ -6,6 +6,7 @@ Saving a stock register sets each product's stock at the main location (and its 
 we had none). Saving a khata adds opening balances: customers who owe us and suppliers we
 owe. One transaction, one audit entry pointing back at the photos."""
 
+import asyncio
 import re
 from decimal import Decimal
 from typing import Literal
@@ -74,6 +75,37 @@ async def read_register(images: list[tuple[bytes, str]], kind: Kind) -> dict:
                                   busy="Reading the register is busy right now. Try again in a minute.")
 
 
+PARALLEL_PAGES = 4
+
+
+async def read_pages(photos: list[tuple[bytes, str]], kind: Kind) -> tuple[dict, list[str]]:
+    """Each page is read on its own, up to four at once: faster than one big request, and
+    one unreadable page doesn't sink the rest. Rows keep their page number."""
+    if len(photos) == 1:
+        try:
+            return await read_register(photos, kind), []
+        except bills.BillError as e:
+            raise ImportError_(str(e)) from e
+    gate = asyncio.Semaphore(PARALLEL_PAGES)
+
+    async def page(photo: tuple[bytes, str]) -> dict:
+        async with gate:
+            return await read_register([photo], kind)
+
+    results = await asyncio.gather(*(page(ph) for ph in photos), return_exceptions=True)
+    rows, problems = [], []
+    for n, res in enumerate(results, 1):
+        if isinstance(res, BaseException):
+            problems.append(f"Page {n} could not be read. Take a clearer photo of it and add it again.")
+            continue
+        rows += [{**r, "photo": n} for r in res.get("rows") or []]
+    if len(problems) == len(photos):
+        first = results[0]
+        raise ImportError_(str(first) if isinstance(first, bills.BillError)
+                           else "Reading the register is busy right now. Try again in a minute.")
+    return {"rows": rows}, problems
+
+
 def _num(v) -> float | None:
     try:
         return float(v) if v is not None and v != "" else None
@@ -100,10 +132,7 @@ async def scan(photos: list[tuple[bytes, str]], kind: Kind, member: Member) -> d
         await db.flush()
         ids = [a.id for a in saved]
 
-    try:
-        extracted = await read_register(photos, kind)
-    except bills.BillError as e:
-        raise ImportError_(str(e)) from e
+    extracted, problems = await read_pages(photos, kind)
     async with SessionLocal() as db, db.begin():
         (await db.get(Attachment, ids[0])).extracted = {"kind": kind, **extracted}
 
@@ -111,7 +140,8 @@ async def scan(photos: list[tuple[bytes, str]], kind: Kind, member: Member) -> d
     for r in rows:
         n = r.get("photo")
         r["photo_url"] = f"/api/uploads/{ids[n - 1]}" if isinstance(n, int) and 1 <= n <= len(ids) else None
-    return {"kind": kind, "attachment_ids": ids, "photos": [f"/api/uploads/{i}" for i in ids], "rows": rows}
+    return {"kind": kind, "attachment_ids": ids, "photos": [f"/api/uploads/{i}" for i in ids], "rows": rows,
+            "problems": problems}
 
 
 def _covers(p: Product, said: str) -> bool:

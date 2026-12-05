@@ -25,6 +25,7 @@ interface Suggestions {
   cover_days: number
   ai: boolean
   ai_problem: string | null
+  models?: string[]
   sources: { title: string; url: string }[]
   groups: { supplier: string; lines: Row[] }[]
 }
@@ -163,7 +164,7 @@ export function ReorderPage({ onReceive }: { onReceive: (prefill: ReceivePrefill
           <p className="mt-1 max-w-3xl text-[17px] text-ink-soft">
             Enough for the next {data.lead_time_days + data.cover_days} days: suppliers take about {data.lead_time_days} days,
             plus two weeks of sales at the last 4 weeks' rate.{' '}
-            {thinking ? 'Gemini is checking festivals and prices…' : data.ai ? 'Gemini checked upcoming festivals and prices.' : (data.ai_problem ?? '')}
+            {thinking ? 'Gemini is checking festivals and prices…' : data.ai ? `Gemini checked upcoming festivals and prices${data.models?.length ? ` (planned by ${data.models.join(', ')})` : ''}.` : (data.ai_problem ?? '')}
           </p>
         )}
       </header>

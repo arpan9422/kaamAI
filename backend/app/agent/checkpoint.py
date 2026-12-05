@@ -66,7 +66,7 @@ async def get_checkpointer() -> BaseCheckpointSaver:
         from langgraph.checkpoint.postgres.aio import AsyncPostgresSaver
         from psycopg_pool import AsyncConnectionPool
 
-        _pool = AsyncConnectionPool(conninfo(), min_size=1, max_size=5, kwargs=kwargs, open=False)
+        _pool = AsyncConnectionPool(conninfo(), min_size=1, max_size=3, kwargs=kwargs, open=False)
         await _pool.open()
         saver = AsyncPostgresSaver(_pool)
         await saver.setup()

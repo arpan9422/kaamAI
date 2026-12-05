@@ -20,11 +20,11 @@ from decimal import Decimal
 from pathlib import Path
 
 import yaml
-from google import genai
 from google.genai import types
 from sqlalchemy import func, select
 from sqlalchemy.ext.asyncio import AsyncSession
 
+from app import llm
 from app.config import get_settings
 from app.models import Inventory, Product, Purchase, PurchaseOrder, PurchaseOrderLine, Shipment, ShipmentItem, Store
 from app.pnl import IST
@@ -37,7 +37,6 @@ DEFAULT_LEAD_DAYS = 3
 FESTIVALS_FILE = Path(__file__).resolve().parent / "rules" / "festivals.yaml"
 AI_CACHE_SECONDS = 6 * 3600
 _ai_cache: dict[int, tuple[float, dict]] = {}
-_search_quiet_until = [0.0]
 
 
 class GeminiUnavailable(RuntimeError):
@@ -148,51 +147,77 @@ twice the base quantity. Answer only with JSON: {{"adjustments": [{{"sku": "..."
 SEARCH_LINE = "Use Google Search to check festival dates and any recent price news for these goods in India. "
 
 
-async def ask_gemini(table: list[dict], city: str, today: date, lead: int) -> tuple[list[dict], list[dict]]:
-    """(adjustments, sources). Tests replace this."""
-    s = get_settings()
-    if not s.gemini_api_key:
+async def ask_gemini(table: list[dict], city: str, today: date, lead: int) -> tuple[list[dict], list[dict], str]:
+    """(adjustments, sources, model). Tests replace this."""
+    if not get_settings().gemini_api_key:
         raise GeminiUnavailable("GEMINI_API_KEY is not set.")
-    client = genai.Client(api_key=s.gemini_api_key, http_options=types.HttpOptions(api_version="v1beta"))
     fest = festivals(today)
     prompt = PROMPT.format(search="{search}", city=city or "India", today=today.isoformat(), lead=lead,
                            festivals="\n".join(f"- {f['name']}: {f['date']} (in {f['in_days']} days): {f['goods']}"
                                                for f in fest) or "- none in the next 60 days",
                            table=json.dumps(table, ensure_ascii=False))
-    models = [s.gemini_vision_model, *[m.strip() for m in s.gemini_vision_fallbacks.split(",") if m.strip()]]
-    last_error: Exception | None = None
-    # With Google Search first; if search is over quota, the same question with only our calendar.
-    attempts = [(m, True) for m in models] + [(m, False) for m in models[:2]]
-    for model, search in attempts:
-        if search and time.time() < _search_quiet_until[0]:
-            continue  # search quota was just exhausted: don't spend a minute finding that out again
-        try:
-            resp = await asyncio.wait_for(client.aio.models.generate_content(
-                model=model,
-                contents=prompt.replace("{search}", SEARCH_LINE if search else ""),
-                config=types.GenerateContentConfig(
-                    tools=[types.Tool(google_search=types.GoogleSearch())] if search else None,
-                    temperature=0.2)), timeout=60)
-        except Exception as e:  # noqa: BLE001 — busy model or no grounding: try the next one
-            last_error = e
-            log.warning("reorder: %s (search=%s) failed: %s", model, search, str(e)[:120])
-            if search and "429" in str(e):
-                _search_quiet_until[0] = time.time() + 600
-            continue
-        text = (resp.text or "").strip()
-        start, end = text.find("{"), text.rfind("}")
-        try:
-            data = json.loads(text[start:end + 1]) if start >= 0 else {}
-        except json.JSONDecodeError:
-            data = {}
-        sources = []
-        meta = resp.candidates[0].grounding_metadata if resp.candidates else None
-        for chunk in (meta.grounding_chunks if meta and meta.grounding_chunks else [])[:4]:
-            if chunk.web and chunk.web.uri:
-                sources.append({"title": chunk.web.title or chunk.web.uri, "url": chunk.web.uri})
-        return list(data.get("adjustments") or []), sources
-    log.warning("reorder: no model answered (%s)", last_error)
-    raise GeminiUnavailable(str(last_error))
+    search = [types.Tool(google_search=types.GoogleSearch())]
+    try:
+        # With Google Search first; skipped for a while once search is out of quota.
+        answer = await llm.generate("reason", [prompt.replace("{search}", SEARCH_LINE)], tools=search,
+                                    temperature=0.2, timeout=45, skip_cooling=True)
+    except llm.LLMUnavailable:
+        try:  # the same question with only our festival calendar
+            answer = await llm.generate("reason", [prompt.replace("{search}", "")], temperature=0.2, timeout=45)
+        except llm.LLMUnavailable as e:
+            log.warning("reorder: no model answered (%s)", e)
+            raise GeminiUnavailable(str(e)) from e
+    text = answer.text
+    start, end = text.find("{"), text.rfind("}")
+    try:
+        data = json.loads(text[start:end + 1]) if start >= 0 else {}
+    except json.JSONDecodeError:
+        data = {}
+    sources = []
+    resp = answer.response
+    meta = resp.candidates[0].grounding_metadata if resp.candidates else None
+    for chunk in (meta.grounding_chunks if meta and meta.grounding_chunks else [])[:4]:
+        if chunk.web and chunk.web.uri:
+            sources.append({"title": chunk.web.title or chunk.web.uri, "url": chunk.web.uri})
+    return list(data.get("adjustments") or []), sources, answer.model
+
+
+CHUNK_ROWS = 25
+
+
+def _chunks(rows: list[dict]) -> list[list[dict]]:
+    """Big tables go to Gemini in parts, one supplier's goods kept together."""
+    if len(rows) <= CHUNK_ROWS:
+        return [rows]
+    by_supplier: dict[str, list[dict]] = {}
+    for r in rows:
+        by_supplier.setdefault(r["supplier"] or "", []).append(r)
+    parts: list[list[dict]] = [[]]
+    for group in by_supplier.values():
+        if parts[-1] and len(parts[-1]) + len(group) > CHUNK_ROWS:
+            parts.append([])
+        parts[-1].extend(group)
+    return parts
+
+
+async def ask_in_parallel(rows: list[dict], city: str, today: date, lead: int) -> tuple[list[dict], list[dict], list[str]]:
+    """Ask about each part at the same time (at most 3 at once); merge what came back."""
+    gate = asyncio.Semaphore(3)
+
+    async def one(part: list[dict]):
+        async with gate:
+            return await ask_gemini(part, city, today, lead)
+
+    results = await asyncio.gather(*(one(p) for p in _chunks(rows)), return_exceptions=True)
+    answered = [r for r in results if not isinstance(r, BaseException)]
+    if not answered:
+        raise GeminiUnavailable(str(results[0]))
+    adjustments, sources, models = [], [], []
+    for adj, src, *model in answered:
+        adjustments += adj
+        sources += [x for x in src if x not in sources]
+        models += [m for m in model if m and m not in models]
+    return adjustments, sources[:6], models
 
 
 def apply_adjustments(rows: list[dict], adjustments: list[dict]) -> None:
@@ -216,11 +241,11 @@ async def suggestions(db: AsyncSession, store_id: int, *, ai: bool = True, now: 
     rows = [ln.as_dict() for ln in lines]
     store = await db.get(Store, store_id)
     sources: list[dict] = []
-    used_ai, ai_problem = False, None
+    used_ai, ai_problem, models = False, None, []
     if ai and rows:
         today = (now or datetime.now(UTC)).astimezone(IST).date()
         try:
-            adjustments, sources = await ask_gemini(rows, store.city or "", today, lead)
+            adjustments, sources, models = await ask_in_parallel(rows, store.city or "", today, lead)
             apply_adjustments(rows, adjustments)
             used_ai = True
         except GeminiUnavailable:
@@ -233,6 +258,7 @@ async def suggestions(db: AsyncSession, store_id: int, *, ai: bool = True, now: 
             if c and c.get("reason") and c["base"] == r["base"]:
                 r["quantity"], r["reason"] = c["quantity"], c["reason"]
         used_ai = True
+        models = _ai_cache[store_id][1].get("models") or []
     for r in rows:
         if not r["reason"] and r["quantity"]:
             r["reason"] = (f"Sells about {r['per_day']} a day; {r['available']} left"
@@ -243,7 +269,7 @@ async def suggestions(db: AsyncSession, store_id: int, *, ai: bool = True, now: 
     for r in wanted:
         groups.setdefault(r["supplier"] or "No supplier yet", []).append(r)
     result = {"lead_time_days": lead, "window_days": WINDOW_DAYS, "cover_days": COVER_DAYS, "ai": used_ai,
-              "ai_problem": ai_problem, "sources": sources, "rows": rows,
+              "ai_problem": ai_problem, "models": models, "sources": sources, "rows": rows,
               "groups": [{"supplier": k, "lines": v,
                           "value": str(sum((Decimal(x["rate"]) * x["quantity"] for x in v if x["rate"]), Decimal(0)))}
                          for k, v in groups.items()]}

@@ -6,6 +6,7 @@ from fastapi import FastAPI, HTTPException, WebSocket
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import FileResponse
 from fastapi.staticfiles import StaticFiles
+from starlette.types import Scope
 
 from app.api import team, ui
 from app.api.routes import open_router, router
@@ -19,7 +20,12 @@ logging.basicConfig(level=logging.INFO, format="%(levelname)s %(name)s %(message
 
 @asynccontextmanager
 async def lifespan(_: FastAPI):
+    from app import events
+
+    if get_settings().event_bus_enabled:
+        await events.start()  # share live events with the other Cloud Run instances
     yield
+    await events.stop()
     from app.agent.checkpoint import close_checkpointer  # conversation memory's connection pool
 
     await close_checkpointer()
@@ -54,7 +60,16 @@ async def ws_voice(ws: WebSocket, greet: bool = True, resume: str | None = None)
 # (/login, /employee/stock, /manager/money...) returns the app, which routes itself.
 _dist = Path(__file__).resolve().parents[2] / "frontend" / "dist"
 if _dist.is_dir():
-    app.mount("/assets", StaticFiles(directory=_dist / "assets"), name="assets")
+    class HashedAssets(StaticFiles):
+        """Built files have a content hash in their name, so browsers may keep them for a year."""
+
+        async def get_response(self, path: str, scope: Scope):
+            resp = await super().get_response(path, scope)
+            if resp.status_code == 200:
+                resp.headers["Cache-Control"] = "public, max-age=31536000, immutable"
+            return resp
+
+    app.mount("/assets", HashedAssets(directory=_dist / "assets"), name="assets")
 
     @app.get("/{path:path}", include_in_schema=False)
     async def spa(path: str) -> FileResponse:
@@ -63,4 +78,4 @@ if _dist.is_dir():
         file = (_dist / path).resolve()
         if path and file.is_file() and _dist.resolve() in file.parents:
             return FileResponse(file)  # favicon, pcm-recorder.js, ...
-        return FileResponse(_dist / "index.html")
+        return FileResponse(_dist / "index.html", headers={"Cache-Control": "no-cache"})

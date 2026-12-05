@@ -239,8 +239,8 @@ async def voice_session(ws: WebSocket, member: Member, greet: bool = True,
             await emit({"type": "error", "error": why, "fatal": True})
             await ws.close(code=4403, reason="access removed")
 
-        events.live_sessions[session_id] = events.LiveSession(emit=emit, say=say, employee_id=employee_id,
-                                                              store_id=member.store_id, close=close)
+        await events.register_session(session_id, events.LiveSession(emit=emit, say=say, employee_id=employee_id,
+                                                                     store_id=member.store_id, close=close))
 
         async def upstream() -> None:
             while True:
@@ -377,7 +377,7 @@ async def voice_session(ws: WebSocket, member: Member, greet: bool = True,
         with contextlib.suppress(Exception):
             await emit({"type": "error", "error": str(e)})
     finally:
-        events.live_sessions.pop(session_id, None)
+        await events.unregister_session(session_id)
         # Keep the last partial turn and the newest handle, so a reconnect can resume.
         record(convo.take_turn())
         if background:
