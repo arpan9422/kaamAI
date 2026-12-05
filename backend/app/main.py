@@ -4,14 +4,16 @@ from pathlib import Path
 
 from fastapi import FastAPI, HTTPException, WebSocket
 from fastapi.middleware.cors import CORSMiddleware
-from fastapi.responses import FileResponse
+from fastapi.responses import FileResponse, JSONResponse
 from fastapi.staticfiles import StaticFiles
 from starlette.types import Scope
 
+from app.api import credits as credits_api
 from app.api import team, ui
 from app.api.routes import open_router, router
 from app.auth import websocket_user
 from app.config import get_settings
+from app.credits import CreditsPaused
 from app.voice.live_proxy import voice_session
 
 logging.basicConfig(level=logging.INFO, format="%(levelname)s %(name)s %(message)s")
@@ -41,10 +43,16 @@ app.add_middleware(
     allow_headers=["*"],
 )
 
+@app.exception_handler(CreditsPaused)
+async def credits_paused(_, e: CreditsPaused) -> JSONResponse:
+    return JSONResponse({"detail": str(e), "credits_paused": True}, status_code=402)
+
+
 app.include_router(open_router)
 app.include_router(router)
 app.include_router(ui.router)
 app.include_router(team.router)
+app.include_router(credits_api.router)
 
 
 @app.websocket("/ws/voice")

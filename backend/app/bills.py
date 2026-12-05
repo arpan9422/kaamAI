@@ -10,11 +10,12 @@ from pathlib import Path
 from google.genai import types
 from sqlalchemy import select
 
-from app import llm
+from app import credits, llm
 from app.config import BACKEND_DIR, get_settings
 from app.db import SessionLocal
 from app.models import Attachment, Product
 from app.resolve import resolve_from
+from app.tenancy import store_or_none
 from app.tools.purchases import resolve_supplier
 
 log = logging.getLogger(__name__)
@@ -141,13 +142,15 @@ async def match_bill(extracted: dict) -> dict:
             "bill_date": extracted.get("bill_date"), "total": extracted.get("total"), "items": items}
 
 
-async def scan_attachment(attachment_id: int, reader=read_bill_image) -> dict:
+async def scan_attachment(attachment_id: int, reader=read_bill_image, employee_id: int | None = None) -> dict:
+    await credits.ensure(store_or_none())
     async with SessionLocal() as db:
         a = await db.get(Attachment, attachment_id)
         if not a:
             raise BillError("No such bill photo.")
         data, mime = attachment_file(a).read_bytes(), a.mime
     extracted = await reader(data, mime)
+    await credits.spend(store_or_none(), "bill_scan", employee_id=employee_id)
     async with SessionLocal() as db, db.begin():
         (await db.get(Attachment, attachment_id)).extracted = extracted
     return {"attachment_id": attachment_id, **await match_bill(extracted)}

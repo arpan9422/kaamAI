@@ -8,19 +8,21 @@ import { ThemeProvider } from './theme'
 import Desk, { deskPages, type DeskPage } from './Desk.tsx'
 import Login from './Login.tsx'
 import { AccountGate, InvitePage, JoinPage, StartStore, StorePicker } from './onboarding.tsx'
+import Home from './Home'
 import { navigate, segments, usePath } from './router'
 
 const EMPLOYEE_TABS: Tab[] = ['talk', 'shipments', 'stock']
 
 /**
  * Routes
+ *   /                      the homepage (signed out); your own home page (signed in)
  *   /login
  *   /start                 start a store (owner)
  *   /join/:code            join a store by code or QR poster
  *   /invite/:token         accept an invite link
  *   /stores                switch store, or add / join another
  *   /employee/:page        talk | shipments | stock                    (everyone in a store)
- *   /manager/:page         overview | money | stock | reorder | import | insights | policies | team | store
+ *   /manager/:page         overview | money | stock | reorder | import | insights | policies | team | store | credits
  *                          (the desk: positions that approve, run the team or see the money;
  *                          each page also needs its own permission)
  * Anything else goes to your own home page.
@@ -34,7 +36,7 @@ function Root() {
   const open = area === 'join' || area === 'invite' || area === 'start'
 
   let redirect: string | null = null
-  if (status === 'signed-out' && area !== 'login' && !open) redirect = `/login?next=${encodeURIComponent(path)}`
+  if (status === 'signed-out' && area && area !== 'login' && !open) redirect = `/login?next=${encodeURIComponent(path)}`
   else if ((status === 'no-store' || status === 'pending' || status === 'choose-store') && area === 'login') redirect = '/'
   else if (status === 'signed-in') {
     if (area === 'login') {
@@ -60,6 +62,7 @@ function Root() {
   if (status === 'loading' || redirect) {
     return <div className="grid min-h-dvh place-items-center font-stencil text-[40px] text-ink/30">KaamAI</div>
   }
+  if (status === 'signed-out' && !area) return <Home />
   if (area === 'join' && page) return <JoinPage code={page} />
   if (area === 'invite' && page) return <InvitePage token={page} />
   if (area === 'start') return <StartStore />

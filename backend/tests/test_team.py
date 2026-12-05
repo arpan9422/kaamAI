@@ -84,6 +84,9 @@ async def test_new_owner_starts_a_store_with_its_own_data(client):
     assert (await client.get("/api/balances", headers=bearer("priya", sid))).json() == []
     names = {p["name"] for p in (await client.get("/api/positions", headers=bearer("priya", sid))).json()["positions"]}
     assert names == {"Owner", "Manager", "Floor worker"}
+    # A free trial of AI credits.
+    c = (await client.get("/api/credits", headers=bearer("priya", sid))).json()["balance"]
+    assert c["trial"] == 500 and c["trial_days_left"] == 14
     # Sample catalogue: products, no stock.
     assert (await client.post("/api/store/sample-catalogue", headers=bearer("priya", sid))).json()["ok"]
     inv = (await client.get("/api/inventory", headers=bearer("priya", sid))).json()

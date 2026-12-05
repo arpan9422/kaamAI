@@ -36,6 +36,7 @@ export const MANAGER_PAGES: [string, string][] = [
   ['policies', 'Policies'],
   ['team', 'Team'],
   ['store', 'Store'],
+  ['credits', 'AI credits'],
 ]
 
 const has = (u: User, p: string) => u.is_owner || u.permissions.includes(p)
@@ -227,6 +228,7 @@ const PAGE_ICONS: Record<string, ReactNode> = {
   policies: <path d="M5 4h11a3 3 0 0 1 3 3v13H8a3 3 0 0 1-3-3zM5 17a3 3 0 0 1 3-3h11M9 8h6" />,
   team: <path d="M9 11a3.5 3.5 0 1 0 0-7 3.5 3.5 0 0 0 0 7zM2.5 20a6.5 6.5 0 0 1 13 0M16 4.5a3.5 3.5 0 0 1 0 6.5M18.5 14a6.5 6.5 0 0 1 3 6" />,
   store: <path d="M3 9l1.5-5h15L21 9M3 9h18v2a3 3 0 0 1-6 0 3 3 0 0 1-6 0 3 3 0 0 1-6 0zM5 13v7h14v-7M10 20v-5h4v5" />,
+  credits: <path d="M12 21a9 9 0 1 0 0-18 9 9 0 0 0 0 18zM12 7v10M9.5 9.5c0-1.1 1.1-2 2.5-2s2.5.9 2.5 2-1.1 1.8-2.5 2.2-2.5 1.1-2.5 2.3 1.1 2 2.5 2 2.5-.9 2.5-2" />,
 }
 
 function DeskNav({ page, onPick }: { page: string; onPick?: () => void }) {

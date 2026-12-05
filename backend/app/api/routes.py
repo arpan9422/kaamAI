@@ -263,9 +263,9 @@ class ScanIn(BaseModel):
 
 
 @router.post("/bills/scan")
-async def scan_bill(body: ScanIn) -> dict:
+async def scan_bill(body: ScanIn, user: Me) -> dict:
     try:
-        return await bills.scan_attachment(body.attachment_id)
+        return await bills.scan_attachment(body.attachment_id, employee_id=user.employee_id)
     except bills.BillError as e:
         raise HTTPException(400, str(e)) from e
 
@@ -301,9 +301,9 @@ async def import_commit(body: importer.CommitIn, user: Me) -> dict:
 # ---------------------------------------------------------------- smart reorder and purchase orders
 
 @router.get("/reorder")
-async def reorder_suggestions(user: SeeCosts, ai: bool = True) -> dict:
+async def reorder_suggestions(user: SeeCosts, ai: bool = True, refresh: bool = False) -> dict:
     async with SessionLocal() as db:
-        return await reorder.suggestions(db, user.store_id, ai=ai)
+        return await reorder.suggestions(db, user.store_id, ai=ai, refresh=refresh, employee_id=user.employee_id)
 
 
 def _po(po: PurchaseOrder, store: Store) -> dict:

@@ -144,6 +144,16 @@ export function ErrorNote({ error }: { error: string }) {
   return <p className="border-l-4 border-hold bg-paper px-4 py-3 text-[15px] leading-snug">{text}</p>
 }
 
+/** The store has used up its AI credits: say so plainly, and that tapping still works. */
+export function CreditsPausedNote() {
+  return (
+    <div role="alert" className="bg-hold px-4 py-3 text-[16px] leading-snug text-paper">
+      <b className="block text-[17px]">AI credits used up</b>
+      Voice and camera are off until the owner recharges. Taps still work: use the buttons to dispatch, receive and record.
+    </div>
+  )
+}
+
 /** Connection news: dropped, reconnecting, back. Polite live region so screen readers hear it. */
 export function ConnectionNote({ text }: { text: string | null }) {
   return (

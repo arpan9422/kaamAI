@@ -1,0 +1,466 @@
+{
+ "spoken": [
+  {
+   "clip": "r_dispatch",
+   "start": 3.868081699963659,
+   "end": 9.614331699963659
+  },
+  {
+   "clip": "r_yes",
+   "start": 21.35907629994675,
+   "end": 22.95170129994675
+  },
+  {
+   "clip": "r_repeat",
+   "start": 28.680331200100476,
+   "end": 32.845331200100475
+  }
+ ],
+ "events": [
+  {
+   "t": 4.307290600147098,
+   "type": "vad",
+   "state": "start"
+  },
+  {
+   "t": 10.640579900005832,
+   "type": "transcript",
+   "role": "user",
+   "text": "Order 4521 ke 40 cartons Pune dispatch karo. Nahi nahi, 45 cartons."
+  },
+  {
+   "t": 10.641375300008804,
+   "type": "vad",
+   "state": "end"
+  },
+  {
+   "t": 10.731909200083464,
+   "type": "tool_call",
+   "tool": "create_shipment",
+   "args": {
+    "items": [
+     {
+      "quantity": 45
+     }
+    ],
+    "order_ref": "4521",
+    "destination": "Pune"
+   }
+  },
+  {
+   "t": 10.9154070999939,
+   "type": "pending_action",
+   "id": 1,
+   "kind": "create_shipment",
+   "summary": "Dispatch 45 carton Glucose Biscuits (carton of 48) for order 4521 (Sharma Traders) to Pune. Value Rs 21,600.",
+   "risk": "medium",
+   "status": "draft",
+   "needs_approval": false
+  },
+  {
+   "t": 10.962544800015166,
+   "type": "tool_result",
+   "tool": "create_shipment",
+   "args": {
+    "items": [
+     {
+      "quantity": 45
+     }
+    ],
+    "order_ref": "4521",
+    "destination": "Pune"
+   },
+   "result": {
+    "ok": true,
+    "status": "needs_confirmation",
+    "pending_action_id": 1,
+    "read_back": "Dispatch 45 carton Glucose Biscuits (carton of 48) for order 4521 (Sharma Traders) to Pune. Value Rs 21,600.",
+    "instruction": "Nothing is saved yet. Read this back to the employee in their language and ask them to confirm. Call confirm_action only after they clearly say yes."
+   },
+   "ms": 191.5
+  },
+  {
+   "t": 12.090432400116697,
+   "type": "transcript",
+   "role": "agent",
+   "text": "Order 4521"
+  },
+  {
+   "t": 12.090970100136474,
+   "type": "latency",
+   "first_audio_ms": 1453
+  },
+  {
+   "t": 12.451794299995527,
+   "type": "transcript",
+   "role": "agent",
+   "text": " ke"
+  },
+  {
+   "t": 12.575184300076216,
+   "type": "transcript",
+   "role": "agent",
+   "text": " liye 45"
+  },
+  {
+   "t": 12.69605499994941,
+   "type": "transcript",
+   "role": "agent",
+   "text": " cartons"
+  },
+  {
+   "t": 12.792391899973154,
+   "type": "transcript",
+   "role": "agent",
+   "text": " Glucose"
+  },
+  {
+   "t": 12.940323200076818,
+   "type": "transcript",
+   "role": "agent",
+   "text": " Biscuits"
+  },
+  {
+   "t": 12.999638500157744,
+   "type": "transcript",
+   "role": "agent",
+   "text": " Pune"
+  },
+  {
+   "t": 13.080588600132614,
+   "type": "transcript",
+   "role": "agent",
+   "text": " dispatch"
+  },
+  {
+   "t": 13.267092399997637,
+   "type": "transcript",
+   "role": "agent",
+   "text": " kar doon?"
+  },
+  {
+   "t": 13.420782800065354,
+   "type": "transcript",
+   "role": "agent",
+   "text": " Sharma"
+  },
+  {
+   "t": 13.508068900089711,
+   "type": "transcript",
+   "role": "agent",
+   "text": " Traders"
+  },
+  {
+   "t": 13.548329300014302,
+   "type": "transcript",
+   "role": "agent",
+   "text": " ka order"
+  },
+  {
+   "t": 13.689264100044966,
+   "type": "transcript",
+   "role": "agent",
+   "text": " hai, value"
+  },
+  {
+   "t": 13.918128800112754,
+   "type": "transcript",
+   "role": "agent",
+   "text": " Rs 21,600."
+  },
+  {
+   "t": 14.138985099969432,
+   "type": "transcript",
+   "role": "agent",
+   "text": " Batao,"
+  },
+  {
+   "t": 14.312508800067008,
+   "type": "transcript",
+   "role": "agent",
+   "text": " dispatch"
+  },
+  {
+   "t": 14.473957099951804,
+   "type": "transcript",
+   "role": "agent",
+   "text": " karun?"
+  },
+  {
+   "t": 20.732233999995515,
+   "type": "turn_complete",
+   "audio_chunks": 34,
+   "input_transcript_chunks": 1,
+   "usage": {},
+   "first_audio_ms": 1453
+  },
+  {
+   "t": 20.737894600024447,
+   "type": "usage",
+   "in_text": 10007,
+   "in_audio": 710,
+   "out_audio": 221,
+   "in_total": 13323,
+   "out_total": 253
+  },
+  {
+   "t": 21.702204799978063,
+   "type": "vad",
+   "state": "start"
+  },
+  {
+   "t": 24.02260720008053,
+   "type": "transcript",
+   "role": "user",
+   "text": "हां, डिस्पैच कर दो।"
+  },
+  {
+   "t": 24.02307220012881,
+   "type": "vad",
+   "state": "end"
+  },
+  {
+   "t": 24.02638960001059,
+   "type": "tool_call",
+   "tool": "confirm_action",
+   "args": {
+    "pending_action_id": 1
+   }
+  },
+  {
+   "t": 24.27096110000275,
+   "type": "pending_action",
+   "id": 1,
+   "kind": "create_shipment",
+   "summary": "Dispatch 45 carton Glucose Biscuits (carton of 48) for order 4521 (Sharma Traders) to Pune. Value Rs 21,600.",
+   "risk": "medium",
+   "status": "committed",
+   "result": {
+    "ok": true,
+    "status": "committed",
+    "shipment_id": 1,
+    "shipment_status": "dispatched",
+    "message": "Shipment 1 dispatched to Pune."
+   }
+  },
+  {
+   "t": 24.307508900063112,
+   "type": "tool_result",
+   "tool": "confirm_action",
+   "args": {
+    "pending_action_id": 1
+   },
+   "result": {
+    "ok": true,
+    "status": "committed",
+    "shipment_id": 1,
+    "shipment_status": "dispatched",
+    "message": "Shipment 1 dispatched to Pune."
+   },
+   "ms": 259.5
+  },
+  {
+   "t": 25.349565899930894,
+   "type": "transcript",
+   "role": "agent",
+   "text": "हो गया,"
+  },
+  {
+   "t": 25.35071779997088,
+   "type": "latency",
+   "first_audio_ms": 1328
+  },
+  {
+   "t": 25.56631250004284,
+   "type": "transcript",
+   "role": "agent",
+   "text": " Shipment"
+  },
+  {
+   "t": 25.789721900131553,
+   "type": "transcript",
+   "role": "agent",
+   "text": " 1 Pune"
+  },
+  {
+   "t": 25.86030300008133,
+   "type": "transcript",
+   "role": "agent",
+   "text": " dispatch"
+  },
+  {
+   "t": 25.94838390010409,
+   "type": "transcript",
+   "role": "agent",
+   "text": " ho"
+  },
+  {
+   "t": 26.046818200033158,
+   "type": "transcript",
+   "role": "agent",
+   "text": " gaya hai."
+  },
+  {
+   "t": 28.06981290015392,
+   "type": "turn_complete",
+   "audio_chunks": 16,
+   "input_transcript_chunks": 1,
+   "usage": {},
+   "first_audio_ms": 1328
+  },
+  {
+   "t": 28.076479699928313,
+   "type": "usage",
+   "in_text": 10282,
+   "in_audio": 1250,
+   "out_audio": 72,
+   "in_total": 14304,
+   "out_total": 86
+  },
+  {
+   "t": 28.930114299990237,
+   "type": "vad",
+   "state": "start"
+  },
+  {
+   "t": 34.02887920010835,
+   "type": "transcript",
+   "role": "user",
+   "text": "Order 4521K 45 cartons Pune bhejo."
+  },
+  {
+   "t": 34.02966949995607,
+   "type": "vad",
+   "state": "end"
+  },
+  {
+   "t": 34.12015200010501,
+   "type": "tool_call",
+   "tool": "create_shipment",
+   "args": {
+    "destination": "Pune",
+    "order_ref": "4521",
+    "items": [
+     {
+      "quantity": 45
+     }
+    ]
+   }
+  },
+  {
+   "t": 34.25042250007391,
+   "type": "tool_result",
+   "tool": "create_shipment",
+   "args": {
+    "destination": "Pune",
+    "order_ref": "4521",
+    "items": [
+     {
+      "quantity": 45
+     }
+    ]
+   },
+   "result": {
+    "ok": false,
+    "status": "blocked",
+    "reason": "duplicate",
+    "error": "Looks like a duplicate: the same items for order 4521 already went out as shipment 1 just now."
+   },
+   "ms": 102.9
+  },
+  {
+   "t": 35.35833950014785,
+   "type": "transcript",
+   "role": "agent",
+   "text": "Bhai, ye"
+  },
+  {
+   "t": 35.36001390009187,
+   "type": "latency",
+   "first_audio_ms": 1328
+  },
+  {
+   "t": 35.52065320010297,
+   "type": "transcript",
+   "role": "agent",
+   "text": " order"
+  },
+  {
+   "t": 35.60363010014407,
+   "type": "transcript",
+   "role": "agent",
+   "text": " toh abhi"
+  },
+  {
+   "t": 35.64247169997543,
+   "type": "transcript",
+   "role": "agent",
+   "text": " just"
+  },
+  {
+   "t": 35.697408500127494,
+   "type": "transcript",
+   "role": "agent",
+   "text": " bheja"
+  },
+  {
+   "t": 35.79084020014852,
+   "type": "transcript",
+   "role": "agent",
+   "text": " shipment"
+  },
+  {
+   "t": 35.895433200057596,
+   "type": "transcript",
+   "role": "agent",
+   "text": " 1 banake."
+  },
+  {
+   "t": 36.15853439993225,
+   "type": "transcript",
+   "role": "agent",
+   "text": " Duplicate"
+  },
+  {
+   "t": 36.23893880005926,
+   "type": "transcript",
+   "role": "agent",
+   "text": " lag raha"
+  },
+  {
+   "t": 36.38873080001213,
+   "type": "transcript",
+   "role": "agent",
+   "text": " hai, ek"
+  },
+  {
+   "t": 36.47581190010533,
+   "type": "transcript",
+   "role": "agent",
+   "text": " baar check"
+  },
+  {
+   "t": 36.66446870006621,
+   "type": "transcript",
+   "role": "agent",
+   "text": " karlo."
+  },
+  {
+   "t": 40.19213490001857,
+   "type": "turn_complete",
+   "audio_chunks": 21,
+   "input_transcript_chunks": 1,
+   "usage": {},
+   "first_audio_ms": 1328
+  },
+  {
+   "t": 40.19263970013708,
+   "type": "usage",
+   "in_text": 10452,
+   "in_audio": 1632,
+   "out_audio": 126,
+   "in_total": 14976,
+   "out_total": 158
+  }
+ ]
+}

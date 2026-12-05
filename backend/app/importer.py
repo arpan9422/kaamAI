@@ -14,7 +14,7 @@ from typing import Literal
 from pydantic import BaseModel, Field
 from sqlalchemy import select
 
-from app import bills, events
+from app import bills, credits, events
 from app.config import get_settings
 from app.db import SessionLocal
 from app.models import Attachment, AuditEvent, Inventory, LedgerEntry, Product
@@ -121,6 +121,7 @@ async def scan(photos: list[tuple[bytes, str]], kind: Kind, member: Member) -> d
     for _, mime in photos:
         if mime not in bills.ALLOWED or mime == "application/pdf":
             raise ImportError_("Add photos (JPG, PNG, WEBP or HEIC) of the register pages.")
+    await credits.ensure(member.store_id)
     try:
         names = [bills.store_file(d, m) for d, m in photos]
     except bills.BillError as e:
@@ -133,6 +134,7 @@ async def scan(photos: list[tuple[bytes, str]], kind: Kind, member: Member) -> d
         ids = [a.id for a in saved]
 
     extracted, problems = await read_pages(photos, kind)
+    await credits.spend(member.store_id, "register_page", n=len(photos) - len(problems), employee_id=member.employee_id)
     async with SessionLocal() as db, db.begin():
         (await db.get(Attachment, ids[0])).extracted = {"kind": kind, **extracted}
 

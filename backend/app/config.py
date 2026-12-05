@@ -73,6 +73,17 @@ class Settings(BaseSettings):
     gcp_project: str = ""
     translate_enabled: bool = True
 
+    # AI credits per store (app/credits.py). A new store gets a free trial that expires;
+    # each AI action costs a fixed number of credits; below the grace floor AI pauses.
+    credit_trial: int = 500
+    credit_trial_days: int = 14
+    credit_grace: int = -50  # AI pauses once the balance is at or below this
+    credit_low: int = 50     # the desk warns below this
+    credit_prices: dict[str, int] = {
+        "voice_turn": 1, "camera_count": 2, "damage_photo": 2, "bill_scan": 2,
+        "register_page": 1, "reorder_plan": 5,
+    }
+
 
 @lru_cache
 def get_settings() -> Settings:

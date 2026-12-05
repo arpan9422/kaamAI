@@ -24,7 +24,7 @@ from google.genai import types
 from sqlalchemy import func, select
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from app import llm
+from app import credits, llm
 from app.config import get_settings
 from app.models import Inventory, Product, Purchase, PurchaseOrder, PurchaseOrderLine, Shipment, ShipmentItem, Store
 from app.pnl import IST
@@ -236,29 +236,39 @@ def apply_adjustments(rows: list[dict], adjustments: list[dict]) -> None:
             r["reason"] = str(a["reason"])[:240]
 
 
-async def suggestions(db: AsyncSession, store_id: int, *, ai: bool = True, now: datetime | None = None) -> dict:
+async def suggestions(db: AsyncSession, store_id: int, *, ai: bool = True, refresh: bool = False,
+                      now: datetime | None = None, employee_id: int | None = None) -> dict:
+    """The reorder list. With `ai`, Gemini adjusts it for festivals and prices; a Gemini look
+    from the last few hours is reused (it costs credits) unless `refresh` asks for a new one."""
     lines, lead = await base_lines(db, store_id, now)
     rows = [ln.as_dict() for ln in lines]
     store = await db.get(Store, store_id)
     sources: list[dict] = []
     used_ai, ai_problem, models = False, None, []
-    if ai and rows:
+    cached = _ai_cache.get(store_id)
+    fresh = cached is not None and time.time() - cached[0] < AI_CACHE_SECONDS
+    if ai and rows and (refresh or not fresh):
         today = (now or datetime.now(UTC)).astimezone(IST).date()
         try:
+            await credits.ensure(store_id)
             adjustments, sources, models = await ask_in_parallel(rows, store.city or "", today, lead)
             apply_adjustments(rows, adjustments)
             used_ai = True
+            await credits.spend(store_id, "reorder_plan", employee_id=employee_id, meta={"models": models})
+        except credits.CreditsPaused as e:
+            ai_problem = f"{e} These numbers are from sales and stock only."
         except GeminiUnavailable:
             ai_problem = "Gemini is busy right now, so these numbers are from sales and stock only. Try again in a few minutes."
-    elif not ai and store_id in _ai_cache and time.time() - _ai_cache[store_id][0] < AI_CACHE_SECONDS:
-        # Voice asks often: reuse the last Gemini look rather than wait for a new one.
-        cached = {r["sku"]: r for r in _ai_cache[store_id][1]["rows"]}
+    elif fresh:
+        # Reuse the last Gemini look (voice asks often, and the page opens often).
+        by_sku = {r["sku"]: r for r in cached[1]["rows"]}
         for r in rows:
-            c = cached.get(r["sku"])
+            c = by_sku.get(r["sku"])
             if c and c.get("reason") and c["base"] == r["base"]:
                 r["quantity"], r["reason"] = c["quantity"], c["reason"]
         used_ai = True
-        models = _ai_cache[store_id][1].get("models") or []
+        models = cached[1].get("models") or []
+        sources = cached[1].get("sources") or []
     for r in rows:
         if not r["reason"] and r["quantity"]:
             r["reason"] = (f"Sells about {r['per_day']} a day; {r['available']} left"
@@ -273,7 +283,7 @@ async def suggestions(db: AsyncSession, store_id: int, *, ai: bool = True, now: 
               "groups": [{"supplier": k, "lines": v,
                           "value": str(sum((Decimal(x["rate"]) * x["quantity"] for x in v if x["rate"]), Decimal(0)))}
                          for k, v in groups.items()]}
-    if used_ai and ai:
+    if used_ai and ai and (refresh or not fresh):
         _ai_cache[store_id] = (time.time(), result)
     return result
 

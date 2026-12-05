@@ -364,3 +364,35 @@ class PurchaseOrderLine(StoreScoped, Base):
     reason: Mapped[str | None] = mapped_column(Text)
     order: Mapped[PurchaseOrder] = relationship(back_populates="lines")
     product: Mapped[Product] = relationship(lazy="joined")
+
+
+class CreditAccount(Base):
+    """A store's AI credits. Not StoreScoped: only app/credits.py touches it, always with an
+    explicit store_id (spends lock this row, and the admin top-up works across stores)."""
+
+    __tablename__ = "credit_accounts"
+    store_id: Mapped[int] = mapped_column(ForeignKey("stores.id", ondelete="CASCADE"), primary_key=True)
+    trial_credits: Mapped[int] = mapped_column(Integer, default=0)
+    trial_expires_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
+    # Top-ups never expire. Overdraft (down to the grace floor) is kept here.
+    paid_credits: Mapped[int] = mapped_column(Integer, default=0)
+    updated_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), server_default=func.now(),
+                                                 onupdate=func.now())
+
+
+class CreditEntry(Base):
+    """Every change to a store's credits: trial, top-up, AI use, trial expiry, adjustment."""
+
+    __tablename__ = "credit_ledger"
+    __table_args__ = (UniqueConstraint("store_id", "kind", "ref"),)
+    id: Mapped[int] = mapped_column(primary_key=True)
+    store_id: Mapped[int] = mapped_column(ForeignKey("stores.id", ondelete="CASCADE"), index=True)
+    delta: Mapped[int] = mapped_column(Integer)
+    kind: Mapped[str] = mapped_column(String(20))  # trial | topup | usage | expire | adjust
+    action: Mapped[str | None] = mapped_column(String(40))  # voice_turn, camera_count... for usage
+    # Makes grants idempotent (a payment id later). Usage rows leave it empty.
+    ref: Mapped[str | None] = mapped_column(String(120))
+    balance_after: Mapped[int] = mapped_column(Integer)
+    employee_id: Mapped[int | None] = mapped_column(ForeignKey("employees.id"))
+    meta: Mapped[dict] = mapped_column(JSON, default=dict)
+    created_at: Mapped[datetime] = _now()
