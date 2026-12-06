@@ -151,10 +151,15 @@ async def seed(history: bool = True, sops: bool = True) -> None:
     from app import credits
 
     for store_id, *_ in STORES:  # a demo never stalls on credits
+        if history and store_id == 1:
+            await _credit_history(store_id)
+            continue
         await credits.start_trial(store_id)
         await credits.grant(store_id, "topup", DEMO_CREDITS, ref="seed", note="Demo credits")
     with store_scope(1):
         await _store1(history)
+        if history:
+            await _shift_so_far()
     with store_scope(2):
         await _store2()
     print(f"Seeded {len(STORES)} stores, {len(EMPLOYEES) + len(STORE2_PEOPLE)} people, "
@@ -335,6 +340,102 @@ async def _sales_history(db, by_sku: dict, now: datetime) -> None:
                                (25, "fuel", 2100, "HP pump")):
         db.add(LedgerEntry(type="expense", party=to, amount=Decimal(amt), direction="debit",
                            created_at=now - timedelta(days=days)))
+
+
+async def _credit_history(store_id: int) -> None:
+    """Eight days of AI use, so the Credits page tells a story: the trial is used first,
+    then a top-up. Trial still running (about six days left); plenty of credits for a demo."""
+    import random
+
+    from app.config import get_settings
+    from app.models import CreditAccount, CreditEntry
+
+    s = get_settings()
+    rng = random.Random(11)
+    now = datetime.now(UTC)
+    start = now - timedelta(days=8, hours=3)
+    trial, paid = s.credit_trial, 0
+    rows = [CreditEntry(store_id=store_id, delta=trial, kind="trial", ref="trial", balance_after=trial, meta={},
+                        created_at=start)]
+    events: list[tuple[datetime, str, int, int | None]] = []  # at, action, count, employee
+    for day in range(8, -1, -1):
+        base = now - timedelta(days=day)
+        hours = 10 if day else max(1, min(10, (now.hour + 5) % 24 - 9))  # today: only the shift so far (IST)
+        def at() -> datetime:
+            t = base.replace(hour=3, minute=30, second=0, microsecond=0) + timedelta(minutes=rng.randint(0, hours * 60))
+            return min(t, now - timedelta(minutes=5))
+        for _ in range(rng.randint(28, 46) if day else 14):
+            events.append((at(), "voice_turn", 1, rng.choice([1, 1, 2])))
+        for _ in range(rng.randint(1, 3)):
+            events.append((at(), "camera_count", 1, rng.choice([1, 2])))
+        if rng.random() < 0.5:
+            events.append((at(), "damage_photo", 1, 1))
+        for _ in range(rng.randint(0, 2)):
+            events.append((at(), "bill_scan", 1, 2))
+        if day % 2 == 0:
+            events.append((at(), "reorder_plan", 1, 3))
+        if day == 7:
+            events.append((at(), "register_page", 6, 3))  # moved the paper stock register in
+    topup_at = now - timedelta(days=6, hours=1)
+    events.append((topup_at, "topup", 0, 3))
+    for when, action, count, emp in sorted(events):
+        if action == "topup":
+            paid += DEMO_CREDITS
+            rows.append(CreditEntry(store_id=store_id, delta=DEMO_CREDITS, kind="topup", ref="seed",
+                                    balance_after=trial + paid, employee_id=emp, meta={}, created_at=when))
+            continue
+        cost = s.credit_prices[action] * count
+        from_trial = min(trial, cost)
+        trial, paid = trial - from_trial, paid - (cost - from_trial)
+        rows.append(CreditEntry(store_id=store_id, delta=-cost, kind="usage", action=action,
+                                balance_after=trial + paid, employee_id=emp,
+                                meta={"count": count} if count != 1 else {}, created_at=when))
+    with unscoped():
+        async with SessionLocal() as db, db.begin():
+            db.add(CreditAccount(store_id=store_id, trial_credits=trial, paid_credits=paid,
+                                 trial_expires_at=start + timedelta(days=s.credit_trial_days)))
+            db.add_all(rows)
+
+
+async def _shift_so_far() -> None:
+    """Earlier today on the floor, done through the real tools: two dispatches, a payment, a
+    blocked repeat, and one big dispatch waiting for the manager. Orders 4521 and 4522 stay
+    open for the live demo."""
+    import uuid
+
+    from app.auth import load_member
+    from app.session_state import SessionState
+    from app.tools import ToolContext, execute
+
+    async def person(employee_id: int) -> ToolContext:
+        state = SessionState(f"seed-{uuid.uuid4().hex[:8]}")
+        await state.init(employee_id=employee_id)
+        heard = {"text": ""}
+        async with SessionLocal() as db:
+            member = await load_member(db, employee_id)
+        c = ToolContext(session_id=state.session_id, employee_id=employee_id, state=state,
+                        user_utterance=lambda: heard["text"], member=member)
+        c.extra["heard"] = heard
+        return c
+
+    async def yes(c: ToolContext, word: str = "haan") -> dict:
+        await c.state.next_turn()
+        c.extra["heard"]["text"] = word
+        return await execute(c, "confirm_action", {})
+
+    ramesh, sunita = await person(1), await person(2)
+    await execute(ramesh, "check_stock", {"product": "atta"})
+    await execute(ramesh, "create_shipment", {"order_ref": "4523", "items": [{"product": "atta", "quantity": 50}]})
+    await yes(ramesh)
+    await execute(ramesh, "create_shipment", {"order_ref": "4523", "items": [{"product": "atta", "quantity": 50}]})
+    await execute(sunita, "create_shipment", {"order_ref": "4524", "items": [{"product": "sakhar", "quantity": 15}]})
+    await yes(sunita, "ho")
+    await execute(sunita, "record_payment", {"party": "Sharma Traders", "amount": 15000, "mode": "upi"})
+    await yes(sunita, "ho")
+    await execute(ramesh, "check_stock", {"product": "ghee"})
+    await execute(ramesh, "create_shipment", {"order_ref": "4530", "items": [
+        {"product": "detergent", "quantity": 25}, {"product": "soap", "quantity": 10}]})
+    await yes(ramesh, "haan, manager ko bhej do")
 
 
 if __name__ == "__main__":

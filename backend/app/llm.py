@@ -2,7 +2,8 @@
 
 Tiers (each a list of models, tried in order; set in config / env):
 - lite:   cheap, quick text jobs (conversation notes).
-- vision: reading photos (bills, registers, camera counts and damage).
+- vision: reading photos (bills, registers).
+- camera: a quick look while someone holds the phone up (counts, damage): fast models first.
 - reason: planning that weighs many numbers (reorder).
 
 A model that answers 429 (quota) is left alone for a while, so later calls don't spend a
@@ -21,7 +22,7 @@ from app.config import get_settings
 
 log = logging.getLogger(__name__)
 
-Tier = Literal["lite", "vision", "reason"]
+Tier = Literal["lite", "vision", "camera", "reason"]
 COOL_SECONDS = 600
 _cooling: dict[str, float] = {}  # model (or model:search) -> until
 _client: genai.Client | None = None
@@ -45,7 +46,8 @@ def _split(value: str) -> list[str]:
 def models_for(tier: Tier) -> list[str]:
     s = get_settings()
     vision = _split(s.gemini_models_vision) or [s.gemini_vision_model, *_split(s.gemini_vision_fallbacks)]
-    chosen = {"lite": _split(s.gemini_models_lite), "vision": vision, "reason": _split(s.gemini_models_reason)}[tier]
+    chosen = {"lite": _split(s.gemini_models_lite), "vision": vision, "camera": _split(s.gemini_models_camera),
+              "reason": _split(s.gemini_models_reason)}[tier]
     return chosen or vision
 
 
@@ -72,20 +74,24 @@ def ready_models(tier: Tier, tools=None) -> list[str]:
     return [m for m in models_for(tier) if not cooling(m, tools)]
 
 
-def _config(schema: dict | None, tools, temperature: float) -> types.GenerateContentConfig:
+def _config(model: str, schema: dict | None, tools, temperature: float,
+            thinking: str | None = None) -> types.GenerateContentConfig:
+    extra: dict = {}
     if schema:
-        return types.GenerateContentConfig(response_mime_type="application/json", response_json_schema=schema,
-                                           temperature=temperature, tools=tools)
-    return types.GenerateContentConfig(temperature=temperature, tools=tools)
+        extra.update(response_mime_type="application/json", response_json_schema=schema)
+    if thinking and model.startswith("gemini-3"):
+        # Gemini 3 thinks at length by default (about 20 s on one photo); "low" keeps a camera look quick.
+        extra["thinking_config"] = types.ThinkingConfig(thinking_level=thinking)
+    return types.GenerateContentConfig(temperature=temperature, tools=tools, **extra)
 
 
 async def call(model: str, contents: list, *, schema: dict | None = None, tools=None,
-               temperature: float = 0.0, timeout: float = 60) -> Answer:
+               temperature: float = 0.0, timeout: float = 60, thinking: str | None = None) -> Answer:
     """One model, no fallback. A 429 puts the model in the cooling list."""
     try:
         resp = await asyncio.wait_for(
             client().aio.models.generate_content(model=model, contents=contents,
-                                                 config=_config(schema, tools, temperature)),
+                                                 config=_config(model, schema, tools, temperature, thinking)),
             timeout=timeout)
     except Exception as e:
         if "429" in str(e) or "RESOURCE_EXHAUSTED" in str(e):
@@ -95,7 +101,8 @@ async def call(model: str, contents: list, *, schema: dict | None = None, tools=
 
 
 async def generate(tier: Tier, contents: list, *, schema: dict | None = None, tools=None,
-                   temperature: float = 0.0, timeout: float = 60, skip_cooling: bool = False) -> Answer:
+                   temperature: float = 0.0, timeout: float = 60, skip_cooling: bool = False,
+                   thinking: str | None = None) -> Answer:
     """Ask the tier's models in order until one answers.
 
     Models cooling down after a 429 are skipped while others remain; with skip_cooling the
@@ -108,7 +115,7 @@ async def generate(tier: Tier, contents: list, *, schema: dict | None = None, to
     for model in ready or models:
         try:
             answer = await call(model, contents, schema=schema, tools=tools, temperature=temperature,
-                                timeout=timeout)
+                                timeout=timeout, thinking=thinking)
             log.info("llm: %s answered by %s", tier, model)
             return answer
         except Exception as e:  # noqa: BLE001 — busy, over quota or unsupported: try the next one
@@ -117,13 +124,47 @@ async def generate(tier: Tier, contents: list, *, schema: dict | None = None, to
     raise LLMUnavailable(str(last))
 
 
-async def generate_many(tier: Tier, contents: list, n: int = 2, **kw) -> list[Answer]:
+async def generate_many(tier: Tier, contents: list, n: int = 2, *, deadline: float | None = None,
+                        grace: float | None = None, **kw) -> list[Answer]:
     """The same question to n different models at once (to cross-check an answer).
-    Returns those that answered, in tier order; fewer than n if models are busy."""
-    models = ready_models(tier, kw.get("tools"))[:n] or models_for(tier)[:1]
-    results = await asyncio.gather(*(call(m, contents, **kw) for m in models), return_exceptions=True)
-    answers = [r for r in results if isinstance(r, Answer)]
-    for m, r in zip(models, results, strict=True):
-        if not isinstance(r, Answer):
-            log.warning("llm: %s via %s failed: %s", tier, m, str(r)[:160])
-    return answers
+
+    A model that fails hands its turn to the next unused model of the tier. Returns those
+    that answered, in tier order; fewer than n if models are busy. `deadline` (seconds)
+    stops the wait; `grace` waits only that long after the first answer for the rest, so
+    one slow model can't hold up a reply someone is standing there waiting for."""
+    order = ready_models(tier, kw.get("tools")) or models_for(tier)[:1]
+    spare = list(order[n:])
+
+    async def turn(model: str) -> Answer | None:
+        while True:
+            try:
+                return await call(model, contents, **kw)
+            except Exception as e:  # noqa: BLE001 — busy, over quota or too slow: hand over
+                log.warning("llm: %s via %s failed: %s", tier, model, (str(e) or type(e).__name__)[:160])
+                if not spare:
+                    return None
+                model = spare.pop(0)
+
+    loop = asyncio.get_running_loop()
+    end = loop.time() + deadline if deadline else None
+    first: float | None = None
+    answers: list[Answer] = []
+    pending = {asyncio.create_task(turn(m)) for m in order[:n]}
+    try:
+        while pending:
+            limits = [t for t in (end, first + grace if first is not None and grace is not None else None) if t]
+            wait = max(0.0, min(limits) - loop.time()) if limits else None
+            done, pending = await asyncio.wait(pending, timeout=wait, return_when=asyncio.FIRST_COMPLETED)
+            if not done:
+                break
+            for t in done:
+                if (a := t.result()) is not None:
+                    answers.append(a)
+                    first = loop.time() if first is None else first
+    finally:
+        for t in pending:
+            t.cancel()
+    if pending:
+        log.warning("llm: %s stopped waiting for %d slow model(s)", tier, len(pending))
+    rank = {m: i for i, m in enumerate(models_for(tier))}
+    return sorted(answers, key=lambda a: rank.get(a.model, len(rank)))

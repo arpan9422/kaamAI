@@ -9,7 +9,9 @@ from fastapi.staticfiles import StaticFiles
 from starlette.types import Scope
 
 from app.api import credits as credits_api
+from app.api import admin as admin_api
 from app.api import team, ui
+from app.api import visits as visits_api
 from app.api.routes import open_router, router
 from app.auth import websocket_user
 from app.config import get_settings
@@ -53,6 +55,8 @@ app.include_router(router)
 app.include_router(ui.router)
 app.include_router(team.router)
 app.include_router(credits_api.router)
+app.include_router(admin_api.router)
+app.include_router(visits_api.router)
 
 
 @app.websocket("/ws/voice")

@@ -158,6 +158,24 @@ async def grant(store_id: int, kind: str, credits: int, *, ref: str, employee_id
     return True
 
 
+async def extend_trial(store_id: int, days: int, *, ref: str, note: str | None = None) -> bool:
+    """Push the free trial's end back by `days` (from now if it has already ended). Only
+    unused trial credits benefit; it adds none. Idempotent per ref."""
+    async with SessionLocal() as db, db.begin():
+        acc = await _account(db, store_id)
+        seen = await db.scalar(select(CreditEntry.id).where(
+            CreditEntry.store_id == store_id, CreditEntry.kind == "adjust", CreditEntry.ref == ref))
+        if seen:
+            return False
+        start = max(acc.trial_expires_at or _now(), _now())
+        acc.trial_expires_at = start + timedelta(days=days)
+        _entry(db, acc, 0, "adjust", ref=ref,
+               meta={"note": note or f"Free trial extended by {days} days", "trial_days": days})
+        b = _balance(acc)
+    _announce(store_id, b)
+    return True
+
+
 async def summary(store_id: int, days: int = 14, recent: int = 30) -> dict:
     """What the Credits page shows: balance, prices, usage per day and action, latest changes."""
     b = await balance(store_id)

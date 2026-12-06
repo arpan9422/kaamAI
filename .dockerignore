@@ -16,3 +16,4 @@ backend/bench/audio/
 backend/bench/results/
 docs/*.wav
 *.log
+brag-output/

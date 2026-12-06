@@ -18,6 +18,8 @@ from app.tenancy import store_or_none
 from app.tools.registry import ToolContext, tool
 
 FRAME_MAX_AGE = 15  # seconds: an older frame isn't what the worker is pointing at now
+COUNT_TIMEOUT = 10  # seconds a model gets for one count before its turn passes on
+SECOND_LOOK_WAIT = 4  # seconds to wait for the cross-check once the first count is back
 
 COUNT_PROMPT = """This is a photo from a phone camera in an Indian warehouse or shop.
 Count the {what} you can see. Count only whole units you can actually see (cartons, bags,
@@ -57,8 +59,14 @@ DAMAGE_SCHEMA = {
 
 async def read_frame(data: bytes, prompt: str, schema: dict) -> dict:
     """Tests replace this with a fake."""
-    return await bills.ask_images([(data, "image/jpeg")], prompt, schema,
-                                  busy="The camera reader is busy right now; count by hand this time.")
+    from google.genai import types
+
+    try:
+        answer = await llm.generate("camera", [types.Part.from_bytes(data=data, mime_type="image/jpeg"), prompt],
+                                    schema=schema, timeout=COUNT_TIMEOUT, thinking="low")
+    except llm.LLMUnavailable as e:
+        raise bills.BillError("The camera reader is busy right now; try again in a moment.") from e
+    return bills.parse_json(answer.text)
 
 
 async def count_frame(data: bytes, prompt: str, schema: dict) -> list[dict]:
@@ -66,8 +74,11 @@ async def count_frame(data: bytes, prompt: str, schema: dict) -> list[dict]:
     caught instead of trusted. Each answer carries its `model`. Tests replace this."""
     from google.genai import types
 
-    answers = await llm.generate_many("vision", [types.Part.from_bytes(data=data, mime_type="image/jpeg"), prompt],
-                                      n=2, schema=schema, timeout=45)
+    # The worker is holding the phone up waiting: think briefly, give up on a slow model,
+    # and wait only a few seconds for the second look once the first is back.
+    answers = await llm.generate_many("camera", [types.Part.from_bytes(data=data, mime_type="image/jpeg"), prompt],
+                                      n=2, schema=schema, timeout=COUNT_TIMEOUT, deadline=COUNT_TIMEOUT + 2,
+                                      grace=SECOND_LOOK_WAIT, thinking="low")
     if not answers:
         raise bills.BillError("The camera reader is busy right now; count by hand this time.")
     return [{**bills.parse_json(a.text), "model": a.model} for a in answers]

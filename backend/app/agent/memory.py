@@ -24,7 +24,7 @@ from datetime import UTC, datetime, timedelta
 from typing import Annotated, Any, TypedDict
 
 from langchain_core.language_models import BaseChatModel
-from langchain_core.messages import (AIMessage, AnyMessage, HumanMessage, RemoveMessage, SystemMessage,
+from langchain_core.messages import (AIMessage, AnyMessage, HumanMessage, RemoveMessage,
                                      ToolMessage, get_buffer_string)
 from langchain_core.runnables import Runnable
 from langgraph.graph import END, START, StateGraph
@@ -113,7 +113,8 @@ async def summarize(state: MemoryState) -> dict:
     prompt = SUMMARY_PROMPT.format(summary=state.get("summary") or "(none yet)",
                                    conversation=get_buffer_string(older, human_prefix="Worker", ai_prefix="KaamAI"))
     try:
-        reply = await get_summarizer().ainvoke([SystemMessage(prompt)])
+        # A system message alone is "no contents" to Gemini: send the prompt as the user turn.
+        reply = await get_summarizer().ainvoke([HumanMessage(prompt)])
     except Exception:  # noqa: BLE001 - keep the turns; try again on the next one
         log.warning("memory summary failed; keeping the full turns for now", exc_info=True)
         return {}

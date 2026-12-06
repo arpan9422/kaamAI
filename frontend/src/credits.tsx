@@ -174,7 +174,7 @@ function days14(): string[] {
   return out
 }
 
-function UsageChart({ usage }: { usage: CreditsInfo['usage'] }) {
+export function UsageChart({ usage }: { usage: CreditsInfo['usage'] }) {
   const [hover, setHover] = useState<number | null>(null)
   const days = days14()
   const per = days.map((d) => usage.filter((u) => u.day === d).reduce((s, u) => s + u.credits, 0))

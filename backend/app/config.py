@@ -26,11 +26,14 @@ class Settings(BaseSettings):
     # Reads bill photos (structured output).
     gemini_vision_model: str = "gemini-3.5-flash"
     # Tried in order if the main model is overloaded (503) or rate-limited (429).
-    gemini_vision_fallbacks: str = "gemini-3.8-flash,gemini-2.5-flash"
+    gemini_vision_fallbacks: str = "gemini-2.5-flash,gemini-3.8-flash"
     # A model per kind of job (comma lists, tried in order; see app/llm.py).
     # lite: cheap text jobs (conversation notes). Empty vision = the two settings above.
     gemini_models_lite: str = "gemini-3.5-flash-lite,gemini-3.1-flash-lite,gemini-3.5-flash"
     gemini_models_vision: str = ""
+    # camera: counts and damage while the worker holds the phone up. Fast models first (about
+    # 1-3 s); gemini-3.5-flash only as a spare, it can take 20 s or more on one photo.
+    gemini_models_camera: str = "gemini-2.5-flash,gemini-3.5-flash-lite,gemini-3.5-flash"
     # reason: reorder planning; the strongest flash first (slower, thinks more).
     gemini_models_reason: str = "gemini-3.8-flash,gemini-3.5-flash"
     # Embeddings for SOP search.
@@ -63,6 +66,10 @@ class Settings(BaseSettings):
     # Signs simple-mode tokens. Set a long random value in .env / Secret Manager.
     auth_secret: str = "dev-only-change-me"
     token_hours: int = 12  # one shift
+    # The platform admin page (/admin): only whoever holds this key. Empty turns the page off.
+    # Set a long random value (Secret Manager: kaamai-admin-key).
+    admin_key: str = ""
+    admin_token_hours: int = 8
     firebase_project_id: str = ""
     # Firebase web app config, handed to the browser at runtime (public values, not secrets).
     firebase_api_key: str = ""

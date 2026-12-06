@@ -70,6 +70,8 @@ class Employee(Base):
     email: Mapped[str | None] = mapped_column(String(200), unique=True)
     phone: Mapped[str | None] = mapped_column(String(30))
     firebase_uid: Mapped[str | None] = mapped_column(String(128), unique=True)
+    # Set by the KaamAI admin: every sign-in made before this stops working.
+    signed_out_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
     created_at: Mapped[datetime] = _now()
 
 
@@ -395,4 +397,18 @@ class CreditEntry(Base):
     balance_after: Mapped[int] = mapped_column(Integer)
     employee_id: Mapped[int | None] = mapped_column(ForeignKey("employees.id"))
     meta: Mapped[dict] = mapped_column(JSON, default=dict)
+    created_at: Mapped[datetime] = _now()
+
+
+class PageView(Base):
+    """One page opened on the website, for the admin's traffic panel. No IP address and no
+    cookie is kept: `visitor` is a hash that changes every day, so it only counts people per day."""
+
+    __tablename__ = "page_views"
+    id: Mapped[int] = mapped_column(primary_key=True)
+    path: Mapped[str] = mapped_column(String(80))  # grouped: /join/:code, /manager/money ...
+    visitor: Mapped[str] = mapped_column(String(16))
+    referrer: Mapped[str | None] = mapped_column(String(100))  # the other site's host only
+    device: Mapped[str] = mapped_column(String(10))  # phone | desktop
+    signed_in: Mapped[bool] = mapped_column(default=False)
     created_at: Mapped[datetime] = _now()

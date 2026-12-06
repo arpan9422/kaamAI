@@ -78,3 +78,33 @@ async def test_cross_check_with_one_model_down_still_answers(fake):
     fake({"eye-2": RuntimeError("503")})
     answers = await llm.generate_many("vision", ["photo"], n=2)
     assert [a.model for a in answers] == ["eye-1"]
+
+
+async def test_busy_model_hands_its_turn_to_a_spare(fake, monkeypatch):
+    monkeypatch.setattr(get_settings(), "gemini_vision_fallbacks", "eye-2,eye-3")
+    m = fake({"eye-1": RuntimeError("503 UNAVAILABLE")})
+    answers = await llm.generate_many("vision", ["photo"], n=2)
+    assert [a.model for a in answers] == ["eye-2", "eye-3"] and "eye-1" in m.asked
+
+
+async def test_slow_second_look_does_not_hold_up_the_answer(fake, monkeypatch):
+    import asyncio
+    import time
+
+    models = fake({})
+    plain = models.generate_content
+
+    async def slow(model, contents, config):
+        if model == "eye-2":
+            await asyncio.sleep(30)
+        return await plain(model, contents, config)
+
+    models.generate_content = slow
+    t = time.perf_counter()
+    answers = await llm.generate_many("vision", ["photo"], n=2, grace=0.2, deadline=5)
+    assert [a.model for a in answers] == ["eye-1"] and time.perf_counter() - t < 2
+
+
+def test_camera_looks_think_briefly_only_on_gemini_3():
+    assert llm._config("gemini-3.5-flash", None, None, 0, "low").thinking_config.thinking_level.value.lower() == "low"
+    assert llm._config("gemini-2.5-flash", None, None, 0, "low").thinking_config is None

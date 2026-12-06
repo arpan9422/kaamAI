@@ -163,13 +163,23 @@ function Get-FirebaseEnv {
     return $pairs -join ","
 }
 
+function Initialize-AdminKey {
+    # The key for the platform admin page (/admin). Made once, random; read it with:
+    #   gcloud secrets versions access latest --secret=kaamai-admin-key --project <project-id>
+    if (-not (Exists secrets describe kaamai-admin-key)) {
+        $bytes = New-Object byte[] 32; [Security.Cryptography.RandomNumberGenerator]::Create().GetBytes($bytes)
+        Set-Secret kaamai-admin-key ([Convert]::ToBase64String($bytes).TrimEnd("=").Replace("+", "-").Replace("/", "_"))
+    }
+}
+
 function Invoke-Deploy($tag) {
+    Initialize-AdminKey
     Say "Deploying Cloud Run service $Service"
     # Scales from 1 to 5 instances: live events and approvals cross instances over Redis pub/sub.
     # min 1 avoids a cold start on the voice socket; concurrency 40 because a voice call holds a
     # slot for minutes. 5 instances x 9 DB connections stays under db-g1-small's 50.
     G run deploy $Service --image=$tag --region=$Region --service-account=$Sa --allow-unauthenticated `
-        --add-cloudsql-instances=$Connection --set-secrets=$Secrets `
+        --add-cloudsql-instances=$Connection --set-secrets="$Secrets,ADMIN_KEY=kaamai-admin-key:latest" `
         --set-env-vars="REDIS_URL=$(Get-RedisUrl),UPLOAD_DIR=/mnt/uploads,MEMORY_ENABLED=true,STRICT_CONFIRM=true,$(Get-FirebaseEnv)" `
         --network=default --subnet=default --vpc-egress=private-ranges-only `
         --add-volume="name=uploads,type=cloud-storage,bucket=$Bucket" --add-volume-mount="volume=uploads,mount-path=/mnt/uploads" `

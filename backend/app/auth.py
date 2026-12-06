@@ -116,6 +116,7 @@ class FirebaseIdentity:
     email: str
     name: str
     email_verified: bool
+    auth_time: int = 0  # when they actually signed in (stays the same as the token refreshes)
 
 
 async def firebase_identity(id_token: str | None) -> FirebaseIdentity:
@@ -126,7 +127,8 @@ async def firebase_identity(id_token: str | None) -> FirebaseIdentity:
     except Exception as e:  # noqa: BLE001 — any verification failure is a 401
         raise HTTPException(401, "Sign-in expired or invalid. Please sign in again.") from e
     return FirebaseIdentity(uid=claims["uid"], email=(claims.get("email") or "").lower(),
-                            name=claims.get("name") or "", email_verified=bool(claims.get("email_verified")))
+                            name=claims.get("name") or "", email_verified=bool(claims.get("email_verified")),
+                            auth_time=int(claims.get("auth_time") or claims.get("iat") or 0))
 
 
 async def employee_for(who: FirebaseIdentity, db, *, create: bool = False, name: str = "",
@@ -157,6 +159,12 @@ def is_firebase_token(token: str) -> bool:
 
 # ---------------------------------------------------------------- resolving the caller
 
+def _check_not_signed_out(emp: Employee | None, signed_in_at: int) -> None:
+    """The admin signed this person out after this sign-in: it no longer works."""
+    if emp is not None and emp.signed_out_at and signed_in_at < int(emp.signed_out_at.timestamp()):
+        raise HTTPException(401, "You were signed out. Please sign in again.")
+
+
 async def person_from_token(token: str | None) -> Person:
     if not token:
         raise HTTPException(401, "Please sign in.")
@@ -165,6 +173,7 @@ async def person_from_token(token: str | None) -> Person:
         who = await firebase_identity(token)
         async with SessionLocal() as db, db.begin():
             e = await employee_for(who, db)
+        _check_not_signed_out(e, who.auth_time)
         return Person(id=e.id if e else None, name=e.name if e else who.name, email=who.email)
     try:
         claims = jwt.decode(token, s.auth_secret, algorithms=["HS256"])
@@ -176,6 +185,7 @@ async def person_from_token(token: str | None) -> Person:
         emp = await db.get(Employee, int(claims["sub"]))
     if not emp or "st" not in claims:
         raise HTTPException(401, "Please sign in.")
+    _check_not_signed_out(emp, int(claims.get("iat") or 0))
     return Person(id=emp.id, name=emp.name, email=emp.email or "", pin_store=int(claims["st"]))
 
 
@@ -229,7 +239,9 @@ async def member_in(person: Person, store_id: int | None) -> Member:
         if m.status != "active":
             raise HTTPException(403, "You no longer have access to this store. Ask the owner.")
         now = datetime.now(UTC)
-        if not m.last_seen_at or now - m.last_seen_at > timedelta(minutes=5):
+        signed_out = m.employee.signed_out_at
+        if (not m.last_seen_at or now - m.last_seen_at > timedelta(minutes=5)
+                or (signed_out and m.last_seen_at <= signed_out)):
             m.last_seen_at = now
         member = await member_from(db, m)
     set_store(member.store_id)

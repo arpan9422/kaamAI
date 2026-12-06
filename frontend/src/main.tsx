@@ -9,9 +9,11 @@ import Desk, { deskPages, type DeskPage } from './Desk.tsx'
 import Login from './Login.tsx'
 import { AccountGate, InvitePage, JoinPage, StartStore, StorePicker } from './onboarding.tsx'
 import Home from './Home'
+import AdminPage from './admin'
 import { navigate, segments, usePath } from './router'
 
 const EMPLOYEE_TABS: Tab[] = ['talk', 'shipments', 'stock']
+let firstVisit = true // only the first page of a visit says which site sent you
 
 /**
  * Routes
@@ -21,6 +23,7 @@ const EMPLOYEE_TABS: Tab[] = ['talk', 'shipments', 'stock']
  *   /join/:code            join a store by code or QR poster
  *   /invite/:token         accept an invite link
  *   /stores                switch store, or add / join another
+ *   /admin, /admin/store/:id   the platform admin page (admin key only)
  *   /employee/:page        talk | shipments | stock                    (everyone in a store)
  *   /manager/:page         overview | money | stock | reorder | import | insights | policies | team | store | credits
  *                          (the desk: positions that approve, run the team or see the money;
@@ -34,9 +37,11 @@ function Root() {
   const pages = user ? deskPages(user) : []
   const home = user?.desk ? `/manager/${pages[0] ?? 'overview'}` : '/employee/talk'
   const open = area === 'join' || area === 'invite' || area === 'start'
+  const admin = area === 'admin' // its own sign-in (the admin key), outside store sign-in
 
   let redirect: string | null = null
-  if (status === 'signed-out' && area && area !== 'login' && !open) redirect = `/login?next=${encodeURIComponent(path)}`
+  if (admin) redirect = null
+  else if (status === 'signed-out' && area && area !== 'login' && !open) redirect = `/login?next=${encodeURIComponent(path)}`
   else if ((status === 'no-store' || status === 'pending' || status === 'choose-store') && area === 'login') redirect = '/'
   else if (status === 'signed-in') {
     if (area === 'login') {
@@ -52,13 +57,25 @@ function Root() {
     if (redirect) navigate(redirect, true)
   }, [redirect])
 
+  // Website visits for the admin page: the page you end up on (not redirects), never /admin.
+  useEffect(() => {
+    if (admin || redirect || status === 'loading') return
+    const referrer = firstVisit ? document.referrer : ''
+    firstVisit = false
+    fetch('/api/visit', {
+      method: 'POST', keepalive: true, headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ path, referrer, signed_in: status === 'signed-in' }),
+    }).catch(() => {})
+  }, [path, admin, redirect, status])
+
   useEffect(() => {
     const names: Record<string, string> = {
-      employee: 'Floor', manager: 'Manager desk', login: 'Sign in', join: 'Join a store', invite: 'Invite', start: 'Start your store', stores: 'Your stores',
+      admin: 'Admin', employee: 'Floor', manager: 'Manager desk', login: 'Sign in', join: 'Join a store', invite: 'Invite', start: 'Start your store', stores: 'Your stores',
     }
-    document.title = `KaamAI · ${names[area] ?? 'KaamAI'}${user ? ` · ${user.store_name}` : ''}`
+    document.title = `KaamAI · ${names[area] ?? 'KaamAI'}${user && area !== 'admin' ? ` · ${user.store_name}` : ''}`
   }, [area, user])
 
+  if (admin) return <AdminPage />
   if (status === 'loading' || redirect) {
     return <div className="grid min-h-dvh place-items-center font-stencil text-[40px] text-ink/30">KaamAI</div>
   }
