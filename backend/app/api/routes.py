@@ -7,6 +7,7 @@ from decimal import Decimal
 
 from typing import Annotated, Literal
 
+import jwt
 from fastapi import APIRouter, Depends, Form, Header, HTTPException, Request, UploadFile
 from fastapi.responses import FileResponse, StreamingResponse
 from pydantic import BaseModel, Field
@@ -429,11 +430,14 @@ async def auth_config() -> dict:
 
 
 @open_router.post("/auth/login")
-async def login(body: LoginIn) -> dict:
+async def login(body: LoginIn, user_agent: str | None = Header(None)) -> dict:
     """Floor-phone sign-in: store code + login ID + PIN."""
     if get_settings().auth_mode not in ("simple", "both"):
         raise HTTPException(400, "Sign in with Firebase on this server.")
     member, token = await login_with_pin(body.store_code, body.login_id, body.pin)
+    from app import signins
+    iat = jwt.decode(token, options={"verify_signature": False})["iat"]
+    await signins.record(member.employee_id, "pin", signins.from_timestamp(iat), user_agent, member.store_id)
     return {"token": token, "store_id": member.store_id, "user": member_json(member)}
 
 

@@ -21,7 +21,7 @@ from app import credits
 from app.api import visits
 from app.config import get_settings
 from app.db import SessionLocal
-from app.models import CreditAccount, CreditEntry, Employee, Membership, Position, Store
+from app.models import CreditAccount, CreditEntry, Employee, Membership, Position, SignIn, Store
 
 AUDIENCE = "kaamai-admin"
 MANAGER_PERMS = {"approve", "manage_team", "see_money", "see_costs"}
@@ -185,7 +185,31 @@ async def signed_in() -> list[dict]:
                                      "last_seen_at": m.last_seen_at, "stores": []})
         p["stores"].append({"id": m.store_id, "name": m.store.name, "code": m.store.code,
                             "position": m.position.name, "tier": _tier(m.position), "last_seen_at": m.last_seen_at})
+    sessions = await _sign_ins(list(people), now)
+    for eid, p in people.items():
+        p["sign_ins"] = sessions.get(eid, [])
     return list(people.values())
+
+
+async def _sign_ins(employee_ids: list[int], now: datetime, per_person: int = 5) -> dict[int, list[dict]]:
+    """Each person's sign-ins that still count (after any sign-out, last 30 days), newest first."""
+    if not employee_ids:
+        return {}
+    async with SessionLocal() as db:
+        rows = (await db.execute(
+            select(SignIn, Employee.signed_out_at, Store.name).join(Employee, Employee.id == SignIn.employee_id)
+            .outerjoin(Store, Store.id == SignIn.store_id)
+            .where(SignIn.employee_id.in_(employee_ids), SignIn.signed_in_at >= now - timedelta(days=30))
+            .order_by(SignIn.signed_in_at.desc()))).all()
+    out: dict[int, list[dict]] = {}
+    for s, signed_out_at, store_name in rows:
+        if signed_out_at and s.signed_in_at < signed_out_at.replace(microsecond=0):
+            continue
+        mine = out.setdefault(s.employee_id, [])
+        if len(mine) < per_person:
+            mine.append({"at": s.signed_in_at, "device": s.device, "how": "PIN" if s.method == "pin" else "Email or Google",
+                         "store": store_name})
+    return out
 
 
 @router.post("/people/{employee_id}/sign-out", dependencies=[Admin])
@@ -266,6 +290,10 @@ async def store_detail(store_id: int) -> dict:
             .where(CreditEntry.store_id == store_id, CreditEntry.kind == "usage",
                    CreditEntry.created_at >= now - timedelta(days=30))
             .group_by(CreditEntry.employee_id))).all()}
+        last_sign_in: dict[int, dict] = {}
+        for si in (await db.scalars(select(SignIn).where(SignIn.employee_id.in_([m.employee_id for m in mine]))
+                                    .order_by(SignIn.signed_in_at.desc()).limit(500))).all():
+            last_sign_in.setdefault(si.employee_id, {"at": si.signed_in_at, "device": si.device})
     order = {"owner": 0, "manager": 1, "floor": 2}
     people = []
     for m in mine:
@@ -279,6 +307,7 @@ async def store_detail(store_id: int) -> dict:
             "how": "invite" if m.invited_by else "approved request" if m.decided_by else
                    "started the store" if m.employee_id == s.created_by else "seeded",
             "credits_30d": used[0], "ai_actions_30d": used[1],
+            "last_sign_in": last_sign_in.get(m.employee_id),
         })
     people.sort(key=lambda p: (order[p["tier"]], p["status"] != "active", p["name"].lower()))
     summary = await credits.summary(store_id, days=14, recent=60)

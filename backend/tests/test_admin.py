@@ -208,3 +208,60 @@ async def test_sign_out_needs_the_admin(anon):
     assert (await anon.post("/api/admin/sign-out-everyone", json={"confirm": "everyone"})).status_code == 401
     async with as_user(3) as owner:
         assert (await owner.post("/api/admin/sign-out-everyone", json={"confirm": "everyone"})).status_code == 401
+
+
+# ---------------------------------------------------------------- when and where people signed in
+
+ANDROID_CHROME = ("Mozilla/5.0 (Linux; Android 14; SM-A146B) AppleWebKit/537.36 (KHTML, like Gecko) "
+                  "Chrome/131.0.0.0 Mobile Safari/537.36")
+
+
+def test_device_names():
+    from app.signins import device_of
+    assert device_of(ANDROID_CHROME) == "Android phone · Chrome"
+    assert device_of("Mozilla/5.0 (iPhone; CPU iPhone OS 17_5 like Mac OS X) AppleWebKit/605.1.15 "
+                     "(KHTML, like Gecko) Version/17.5 Mobile/15E148 Safari/604.1") == "iPhone · Safari"
+    assert device_of("Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) "
+                     "Chrome/131.0.0.0 Safari/537.36 Edg/131.0.0.0") == "Windows computer · Edge"
+    assert device_of("Mozilla/5.0 (Macintosh; Intel Mac OS X 14.5; rv:132.0) Gecko/20100101 Firefox/132.0") == "Mac · Firefox"
+    assert device_of(None) == device_of("something odd") == "Unknown device"
+
+
+async def test_pin_sign_in_is_recorded_with_time_and_device(adm):
+    from datetime import UTC, datetime
+    await _clear_sign_outs()
+    before = datetime.now(UTC).replace(microsecond=0)
+    r = await adm.post("/api/auth/login", json={"store_code": "pune01", "login_id": "Anil", "pin": "9999"},
+                       headers={"user-agent": ANDROID_CHROME, "Authorization": ""})
+    assert r.status_code == 200
+    me = {"Authorization": f"Bearer {r.json()['token']}"}
+    assert (await adm.get("/api/auth/me", headers=me)).status_code == 200  # shows up as signed in
+
+    rows = (await adm.get("/api/admin/signed-in")).json()
+    anil = next(p for p in rows if p["employee_id"] == 3)
+    newest = anil["sign_ins"][0]
+    assert newest["device"] == "Android phone · Chrome" and newest["how"] == "PIN"
+    assert datetime.fromisoformat(newest["at"]) >= before
+    store = (await adm.get("/api/admin/stores/1")).json()
+    assert next(p for p in store["people"] if p["employee_id"] == 3)["last_sign_in"]["device"] == "Android phone · Chrome"
+
+    # Signed out: that sign-in no longer listed.
+    await adm.post("/api/admin/people/3/sign-out")
+    assert all(p["employee_id"] != 3 for p in (await adm.get("/api/admin/signed-in")).json())
+    await _clear_sign_outs()
+
+
+async def test_a_sign_in_is_saved_once():
+    from datetime import UTC, datetime
+    from sqlalchemy import func, select
+    from app import signins
+    from app.db import SessionLocal
+    from app.models import SignIn
+    at = datetime(2026, 1, 2, 3, 4, 5, tzinfo=UTC)
+    for _ in range(3):
+        await signins.record(4, "firebase", at, ANDROID_CHROME)
+    signins._saved.clear()
+    await signins.record(4, "firebase", at, ANDROID_CHROME)  # another server instance
+    async with SessionLocal() as db:
+        n = await db.scalar(select(func.count()).select_from(SignIn).where(SignIn.employee_id == 4, SignIn.signed_in_at == at))
+    assert n == 1

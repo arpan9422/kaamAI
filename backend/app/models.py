@@ -412,3 +412,19 @@ class PageView(Base):
     device: Mapped[str] = mapped_column(String(10))  # phone | desktop
     signed_in: Mapped[bool] = mapped_column(default=False)
     created_at: Mapped[datetime] = _now()
+
+
+class SignIn(Base):
+    """Each time someone signs in: when, how and on what device (for the admin page).
+    No IP address is kept; the device is read from the browser's user-agent."""
+
+    __tablename__ = "sign_ins"
+    __table_args__ = (UniqueConstraint("employee_id", "method", "signed_in_at"),)
+    id: Mapped[int] = mapped_column(primary_key=True)
+    employee_id: Mapped[int] = mapped_column(ForeignKey("employees.id", ondelete="CASCADE"), index=True)
+    store_id: Mapped[int | None] = mapped_column(ForeignKey("stores.id", ondelete="SET NULL"))  # PIN sign-ins
+    method: Mapped[str] = mapped_column(String(10))  # pin | firebase
+    signed_in_at: Mapped[datetime] = mapped_column(DateTime(timezone=True))
+    device: Mapped[str] = mapped_column(String(80))  # "Android phone · Chrome"
+    user_agent: Mapped[str | None] = mapped_column(String(300))
+    created_at: Mapped[datetime] = _now()

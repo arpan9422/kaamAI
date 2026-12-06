@@ -36,6 +36,10 @@ function ago(iso: string | null): string {
   return d < 31 ? `${d} ${d === 1 ? 'day' : 'days'} ago` : new Date(iso).toLocaleDateString('en-IN', { day: 'numeric', month: 'short', year: 'numeric' })
 }
 
+/** "7 Dec 2026, 2:42:15 pm": the exact moment, to the second. */
+const exactTime = (iso: string) =>
+  new Date(iso).toLocaleString('en-IN', { day: 'numeric', month: 'short', year: 'numeric', hour: 'numeric', minute: '2-digit', second: '2-digit' })
+
 const date = (iso: string | null) =>
   iso ? new Date(iso).toLocaleDateString('en-IN', { day: 'numeric', month: 'short', year: 'numeric' }) : '—'
 
@@ -86,6 +90,7 @@ interface Person {
   added_by: string | null
   how: string
   credits_30d: number
+  last_sign_in: { at: string; device: string } | null
   ai_actions_30d: number
 }
 
@@ -540,7 +545,8 @@ function PersonRow({ p }: { p: Person }) {
             p.email,
             p.phone,
             p.added_by ? `added by ${p.added_by} (${p.how})` : p.how,
-            `last signed in ${ago(p.last_seen_at).toLowerCase()}`,
+            `last active ${ago(p.last_seen_at).toLowerCase()}`,
+            p.last_sign_in && `signed in ${exactTime(p.last_sign_in.at)} on ${p.last_sign_in.device}`,
           ]
             .filter(Boolean)
             .join(' · ')}
@@ -912,6 +918,7 @@ interface SignedInPerson {
   phone: string | null
   last_seen_at: string
   stores: { id: number; name: string; code: string; position: string; tier: string; last_seen_at: string }[]
+  sign_ins: { at: string; device: string; how: string; store: string | null }[]
 }
 
 /** A button that asks once more before it acts (no browser pop-ups). */
@@ -1001,11 +1008,12 @@ function SignedInNow({ onOut }: { onOut: () => void }) {
         <p className="bg-paper px-4 py-5 text-ink-soft">Nobody is signed in right now.</p>
       ) : (
         <div className="overflow-x-auto bg-paper">
-          <table className="w-full min-w-[640px] text-left text-[15px]">
+          <table className="w-full min-w-[820px] text-left text-[15px]">
             <thead className="border-b border-ink/15 text-[13px] text-ink-soft">
               <tr>
                 <th className="px-4 py-2.5 font-medium">Person</th>
                 <th className="px-3 py-2.5 font-medium">Store and position</th>
+                <th className="px-3 py-2.5 font-medium">Signed in at, on</th>
                 <th className="px-3 py-2.5 font-medium">Last active</th>
                 <th className="px-4 py-2.5 text-right font-medium">
                   <span className="sr-only">Sign out</span>
@@ -1034,6 +1042,20 @@ function SignedInNow({ onOut }: { onOut: () => void }) {
                       </a>
                     ))}
                   </td>
+                  <td className="px-3 py-3">
+                    {p.sign_ins.length === 0 ? (
+                      <span className="text-[14px] text-ink-soft">Before sign-ins were recorded</span>
+                    ) : (
+                      p.sign_ins.map((s) => (
+                        <span key={s.at + s.device} className="block text-[14px] leading-snug [&:not(:first-child)]:mt-1.5">
+                          <span className="tabular-nums">{exactTime(s.at)}</span>
+                          <span className="block text-[13px] text-ink-soft">
+                            {s.device} · {s.how}
+                          </span>
+                        </span>
+                      ))
+                    )}
+                  </td>
                   <td className="px-3 py-3 text-ink-soft">{ago(p.last_seen_at)}</td>
                   <td className="px-4 py-3 text-right">
                     <ConfirmButton
@@ -1047,7 +1069,7 @@ function SignedInNow({ onOut }: { onOut: () => void }) {
               ))}
               {shown.length === 0 && (
                 <tr>
-                  <td colSpan={4} className="px-4 py-6 text-center text-ink-soft">
+                  <td colSpan={5} className="px-4 py-6 text-center text-ink-soft">
                     Nobody matches.
                   </td>
                 </tr>

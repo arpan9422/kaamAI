@@ -165,7 +165,7 @@ def _check_not_signed_out(emp: Employee | None, signed_in_at: int) -> None:
         raise HTTPException(401, "You were signed out. Please sign in again.")
 
 
-async def person_from_token(token: str | None) -> Person:
+async def person_from_token(token: str | None, user_agent: str | None = None) -> Person:
     if not token:
         raise HTTPException(401, "Please sign in.")
     s = get_settings()
@@ -174,6 +174,9 @@ async def person_from_token(token: str | None) -> Person:
         async with SessionLocal() as db, db.begin():
             e = await employee_for(who, db)
         _check_not_signed_out(e, who.auth_time)
+        if e is not None and who.auth_time:
+            from app import signins
+            await signins.record(e.id, "firebase", signins.from_timestamp(who.auth_time), user_agent)
         return Person(id=e.id if e else None, name=e.name if e else who.name, email=who.email)
     try:
         claims = jwt.decode(token, s.auth_secret, algorithms=["HS256"])
@@ -262,16 +265,18 @@ def _store_param(value: str | None) -> int | None:
 
 
 async def current_person(authorization: str | None = Header(None),
+                         user_agent: str | None = Header(None),
                          token: str | None = Query(None, include_in_schema=False)) -> Person:
-    return await person_from_token(_bearer(authorization) or token)
+    return await person_from_token(_bearer(authorization) or token, user_agent)
 
 
 async def current_user(authorization: str | None = Header(None),
                        x_store: str | None = Header(None),
+                       user_agent: str | None = Header(None),
                        token: str | None = Query(None, include_in_schema=False),
                        store: str | None = Query(None, include_in_schema=False)) -> Member:
     """Bearer header; `?token=` and `?store=` for things a browser can't add headers to."""
-    person = await person_from_token(_bearer(authorization) or token)
+    person = await person_from_token(_bearer(authorization) or token, user_agent)
     return await member_in(person, _store_param(x_store or store))
 
 
@@ -296,7 +301,7 @@ async def manager_only(member: Member = Depends(current_user)) -> Member:
 
 async def websocket_user(ws: WebSocket) -> Member | None:
     try:
-        person = await person_from_token(ws.query_params.get("token"))
+        person = await person_from_token(ws.query_params.get("token"), (getattr(ws, "headers", None) or {}).get("user-agent"))
         return await member_in(person, _store_param(ws.query_params.get("store")))
     except HTTPException:
         return None

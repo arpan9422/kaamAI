@@ -76,11 +76,12 @@ def _audit(db, actor: int, tool: str, data: dict, store_id: int) -> None:
 
 @router.get("/auth/account")
 async def account(authorization: str | None = Header(None),
+                  user_agent: str | None = Header(None),
                   token: str | None = Query(None, include_in_schema=False)) -> dict:
     """Who is signed in and every store they are part of (any status), for the store picker."""
     from app.auth import person_from_token
 
-    person = await person_from_token(_bearer(authorization) or token)
+    person = await person_from_token(_bearer(authorization) or token, user_agent)
     if person.id is None:
         return {"person": None, "email": person.email, "name": person.name, "stores": []}
     async with SessionLocal() as db:
