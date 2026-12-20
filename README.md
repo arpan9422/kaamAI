@@ -136,3 +136,9 @@ Reset the demo data, which wipes the database:
 - `backend/app/agent/system_prompt.md` — persona, language and read-back rules
 - `backend/seed/seed.py` — demo data incl. Hindi/Marathi product aliases
 - `frontend/src/` — floor screen (`App.tsx`), mic/playback (`audio.ts`), socket hook (`useVoice.ts`)
+
+## License
+
+Copyright (c) 2026 Arpan Agrawal. All rights reserved. KaamAI is **not open source**: the code is
+public for viewing only, and may not be used, copied, modified or distributed without written
+permission. See [LICENSE](LICENSE).

@@ -1,6 +1,7 @@
 {
   "name": "floor-demo",
   "private": true,
+  "license": "UNLICENSED",
   "type": "module",
   "scripts": {
     "dev": "npx --yes hyperframes@0.10.4 preview",

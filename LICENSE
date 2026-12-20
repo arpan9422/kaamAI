@@ -1,0 +1,42 @@
+KaamAI Proprietary License
+
+Copyright (c) 2026 Arpan Agrawal. All rights reserved.
+
+This repository is NOT open source. It is publicly visible for viewing only.
+
+1. Ownership. The source code, design, text, images, audio, video, prompts and
+   other material in this repository (the "Work") belong to the copyright
+   holder named above, except for the third-party material described in
+   section 5.
+
+2. No permission to use. Without prior written permission from the copyright
+   holder, you may not, in whole or in part:
+   a. use or run the Work for any purpose, commercial or non-commercial;
+   b. copy, modify, translate or make derivative works of it;
+   c. publish, distribute, sublicense, sell, rent or host it, or offer it as a
+      service;
+   d. use it to train, fine-tune or evaluate machine learning models; or
+   e. use the KaamAI name, logo or branding.
+
+3. Viewing on GitHub. You may view this repository on GitHub, and you have the
+   limited rights that GitHub's Terms of Service give its users for public
+   repositories (such as forking within GitHub). Those rights do not include
+   permission to use the Work outside GitHub. Nothing in this license limits
+   rights that the law gives you and that cannot be waived.
+
+4. No implied license. Access to the Work, or contributing to it, gives you no
+   right in it by implication or otherwise.
+
+5. Third-party material. Libraries, fonts and other third-party components
+   remain under their own licenses, which this license does not change.
+
+6. Using the KaamAI service. Use of the hosted KaamAI website and app by
+   customers is permitted through the service itself. It gives no right to the
+   source code.
+
+7. No warranty. The Work is provided "as is", without warranty of any kind. To
+   the extent the law allows, the copyright holder is not liable for any claim
+   or damage arising from it.
+
+To ask for permission, contact the copyright holder through the GitHub account
+that owns this repository: https://github.com/arpan9422
